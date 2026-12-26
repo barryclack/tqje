@@ -52,7 +52,7 @@
   tfoot td{font-weight:700;background:#fafbfc;border-bottom:none;border-top:2px solid #eef0f3}
   tfoot td.num{color:#4f8cff;font-size:16px}
 
-  /* ===== 图片预览区（仅弹窗被拦截时显示） ===== */
+  /* ===== 图片预览区（弹窗被拦截时兜底显示） ===== */
   .image-section{margin-top:22px;display:none}
   .image-section.show{display:block}
   .img-tip{
@@ -80,7 +80,10 @@
 <body>
 <div class="wrap">
   <h1>金额提取 · 自动生成表格</h1>
-  <p class="hint">每行一条记录，例如 <code>23元耙耙柑</code>，点击「生成表格」即可。金额按“分”累加，保证合计准确。</p>
+  <p class="hint">
+    每行一条记录，例如 <code>23元耙耙柑</code>；金额前加 <code>-</code> 表示减去，如 <code>-5元停车票</code>。
+    点击「生成表格」即可，金额按“分”累加，保证合计准确。
+  </p>
 
   <!-- 默认值为空（标签中间不留任何空白） -->
   <textarea id="input" placeholder="请粘贴或输入消费记录，每行一条…"></textarea>
@@ -133,10 +136,18 @@
     '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
   }[c]));
 
-  /* ============ 金额精确计算（以“分”为单位） ============ */
+  /* ============ 金额精确计算（以“分”为单位，支持负数） ============ */
 
   function toCents(numStr) {
-    const parts = String(numStr).split('.');
+    let s = String(numStr).replace(/\s+/g, '').replace('−', '-');
+
+    let sign = 1;
+    if (s[0] === '-') {
+      sign = -1;
+      s = s.slice(1);
+    }
+
+    const parts = s.split('.');
     const intPart = parts[0] || '0';
     let decPart = parts[1] || '';
     let cents = parseInt(intPart, 10) * 100;
@@ -147,9 +158,11 @@
     } else if (decPart.length === 1) {
       cents += parseInt(decPart, 10) * 10;
     }
-    return cents;
+
+    return sign * cents;
   }
 
+  // 返回不带 ¥ 的金额文本，负数带 - 号，如 -5.00
   function money(cents) {
     const sign = cents < 0 ? '-' : '';
     const abs = Math.abs(cents);
@@ -158,19 +171,28 @@
     return sign + yuan + '.' + String(fen).padStart(2, '0');
   }
 
-  /* ============ 文本解析 ============ */
+  // 返回带 ¥ 的金额文本，负数显示为 -¥5.00
+  function moneyWithSymbol(cents) {
+    return cents < 0 ? '-¥' + money(-cents) : '¥' + money(cents);
+  }
+
+  /* ============ 文本解析（支持金额前 - 号） ============ */
 
   function parseInput(text) {
     const lines = text.split(/\r?\n/).map(s => s.trim()).filter(Boolean);
 
     return lines.map(line => {
-      const m = line.match(/(\d+(?:\.\d+)?)\s*元/) || line.match(/(\d+(?:\.\d+)?)/);
+      // 优先匹配 “金额+元”，金额前可带 - 号（含中文减号 −）
+      const m = line.match(/([-−]?\s*\d+(?:\.\d+)?)\s*元/) ||
+                line.match(/([-−]?\s*\d+(?:\.\d+)?)/);
 
       if (!m) {
         return { raw: line, desc: line, amountCents: null };
       }
 
       const amountCents = toCents(m[1]);
+
+      // 去掉被匹配到的金额文本，剩余作为项目名
       const desc = (line.slice(0, m.index) + ' ' + line.slice(m.index + m[0].length))
         .replace(/\s+/g, ' ').trim();
 
@@ -202,7 +224,10 @@
 
     let html = `
       <div class="stats">
-        <div class="stat main"><span>总金额（元）</span><strong>¥${money(totalCents)}</strong></div>
+        <div class="stat main">
+          <span>总金额（元）</span>
+          <strong>${moneyWithSymbol(totalCents)}</strong>
+        </div>
         <div class="stat"><span>条目数</span><strong>${data.length}</strong></div>
         <div class="stat"><span>未识别（不计入合计）</span><strong>${badCount}</strong></div>
       </div>
@@ -258,7 +283,6 @@
     return s + '…';
   }
 
-  // 绘制图片并返回 dataURL
   function buildImageDataUrl() {
     const data = lastData;
     if (!data.length) return null;
@@ -322,7 +346,7 @@
 
     ctx.fillStyle = '#ffffff';
     ctx.font = `bold 30px ${FONT}`;
-    ctx.fillText('¥' + money(totalCents), padX + 20, cardY + 54);
+    ctx.fillText(moneyWithSymbol(totalCents), padX + 20, cardY + 54);
 
     ctx.textAlign = 'right';
     ctx.fillStyle = 'rgba(255,255,255,0.88)';
@@ -390,7 +414,7 @@
       ctx.fillStyle = bad ? '#ef4444' : '#1f2937';
       ctx.fillText(fitText(ctx, r.desc, cols[2] - 26), colX[2] + 12, midY);
 
-      // 金额（右对齐）
+      // 金额（右对齐，负数显示 - 号）
       ctx.textAlign = 'right';
       ctx.font = `bold 14px ${FONT}`;
       ctx.fillStyle = bad ? '#ef4444' : '#1f2937';
@@ -430,11 +454,10 @@
     ctx.fillStyle = '#4f8cff';
     ctx.fillText(money(totalCents), tableX + tableW - 14, footMid);
 
-    /* ---- 返回图片 dataURL ---- */
     return canvas.toDataURL('image/png');
   }
 
-  // 在当前页面显示预览（兜底用）
+  // 当前页面预览（弹窗被拦截时兜底）
   function renderImage() {
     const dataUrl = buildImageDataUrl();
     if (!dataUrl) return;
@@ -445,37 +468,6 @@
   function hideImage() {
     imageSection.classList.remove('show');
     tableImg.removeAttribute('src');
-  }
-
-  /* ============ 打开只有图片的新页面 ============ */
-
-  function openImagePage(dataUrl) {
-    const html = `<!DOCTYPE html>
-<html lang="zh-CN">
-<head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>金额统计表</title>
-<style>
-  html,body{margin:0;padding:0;background:#ffffff;}
-  body{display:flex;justify-content:center;align-items:flex-start;min-height:100vh;}
-  img{
-    display:block;width:100%;max-width:750px;height:auto;
-    -webkit-touch-callout:default;
-    user-select:none;
-  }
-</style>
-</head>
-<body><img src="${dataUrl}" alt="金额统计表"></body>
-</html>`;
-
-    const w = window.open('', '_blank');
-    if (!w) return false;
-
-    w.document.write(html);
-    w.document.close();
-    w.focus();
-    return true;
   }
 
   /* ============ 复制 / 导出 ============ */
