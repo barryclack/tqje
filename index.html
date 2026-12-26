@@ -94,7 +94,6 @@
     <button class="green" id="btnImg">生成图片</button>
     <button id="btnClear">清空</button>
     <button id="btnCopy">复制表格</button>
-    <button id="btnCsv">导出 CSV</button>
   </div>
 
   <div id="result"><div class="empty">还没有内容，请先在上方输入。</div></div>
@@ -122,7 +121,6 @@
   const btnImg    = document.getElementById('btnImg');
   const btnClear  = document.getElementById('btnClear');
   const btnCopy   = document.getElementById('btnCopy');
-  const btnCsv    = document.getElementById('btnCsv');
   const imageSection = document.getElementById('imageSection');
   const tableImg  = document.getElementById('tableImg');
   const btnImgDownload = document.getElementById('btnImgDownload');
@@ -479,7 +477,7 @@
     tableImg.removeAttribute('src');
   }
 
-  /* ============ 复制 / 导出 ============ */
+  /* ============ 复制表格（TSV 文本） ============ */
 
   function buildTSV() {
     const rows = ['序号\t原始内容\t项目\t金额'];
@@ -598,22 +596,6 @@
     } else {
       fallbackCopy(tsv);
     }
-  });
-
-  btnCsv.addEventListener('click', () => {
-    if (!lastData.length) return flash(btnCsv, '暂无数据');
-
-    const csv = '\uFEFF' + buildTSV().split('\n')
-      .map(line => line.split('\t').map(v => `"${v.replace(/"/g, '""')}"`).join(','))
-      .join('\r\n');
-
-    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8' });
-    const a = document.createElement('a');
-    a.href = URL.createObjectURL(blob);
-    a.download = '金额统计.csv';
-    a.click();
-    URL.revokeObjectURL(a.href);
-    flash(btnCsv, '已导出 ✓');
   });
 
   // Ctrl / Cmd + Enter 快捷生成
