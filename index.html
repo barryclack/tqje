@@ -52,7 +52,7 @@
   tfoot td{font-weight:700;background:#fafbfc;border-bottom:none;border-top:2px solid #eef0f3}
   tfoot td.num{color:#4f8cff;font-size:16px}
 
-  /* ===== 图片区域 ===== */
+  /* ===== 图片预览区（仅弹窗被拦截时显示） ===== */
   .image-section{margin-top:22px;display:none}
   .image-section.show{display:block}
   .img-tip{
@@ -66,7 +66,7 @@
   }
   .img-box img{
     display:block;width:100%;height:auto;max-width:750px;
-    -webkit-touch-callout:default;   /* 允许微信长按弹出菜单 */
+    -webkit-touch-callout:default;
     user-select:none;
   }
   .img-actions{display:flex;gap:10px;margin-top:12px;flex-wrap:wrap}
@@ -95,10 +95,10 @@
 
   <div id="result"><div class="empty">还没有内容，请先在上方输入。</div></div>
 
-  <!-- 图片预览区 -->
+  <!-- 图片预览区：正常会弹出新页面，只有被拦截时才显示这里 -->
   <div class="image-section" id="imageSection">
     <div class="img-tip">
-      📱 在<b>微信</b>中<b>长按图片</b>，即可直接发送给好友，或保存到相册。
+      📱 弹窗被拦截时在这里显示图片。在<b>微信</b>中<b>长按图片</b>即可直接分享。
     </div>
     <div class="img-box">
       <img id="tableImg" alt="金额统计表">
@@ -258,9 +258,10 @@
     return s + '…';
   }
 
-  function renderImage() {
+  // 绘制图片并返回 dataURL
+  function buildImageDataUrl() {
     const data = lastData;
-    if (!data.length) return;
+    if (!data.length) return null;
 
     const badCount  = data.filter(r => r.amountCents === null).length;
     const totalCents = lastTotalCents;
@@ -429,14 +430,52 @@
     ctx.fillStyle = '#4f8cff';
     ctx.fillText(money(totalCents), tableX + tableW - 14, footMid);
 
-    /* ---- 输出图片 ---- */
-    tableImg.src = canvas.toDataURL('image/png');
+    /* ---- 返回图片 dataURL ---- */
+    return canvas.toDataURL('image/png');
+  }
+
+  // 在当前页面显示预览（兜底用）
+  function renderImage() {
+    const dataUrl = buildImageDataUrl();
+    if (!dataUrl) return;
+    tableImg.src = dataUrl;
     imageSection.classList.add('show');
   }
 
   function hideImage() {
     imageSection.classList.remove('show');
     tableImg.removeAttribute('src');
+  }
+
+  /* ============ 打开只有图片的新页面 ============ */
+
+  function openImagePage(dataUrl) {
+    const html = `<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>金额统计表</title>
+<style>
+  html,body{margin:0;padding:0;background:#ffffff;}
+  body{display:flex;justify-content:center;align-items:flex-start;min-height:100vh;}
+  img{
+    display:block;width:100%;max-width:750px;height:auto;
+    -webkit-touch-callout:default;
+    user-select:none;
+  }
+</style>
+</head>
+<body><img src="${dataUrl}" alt="金额统计表"></body>
+</html>`;
+
+    const w = window.open('', '_blank');
+    if (!w) return false;
+
+    w.document.write(html);
+    w.document.close();
+    w.focus();
+    return true;
   }
 
   /* ============ 复制 / 导出 ============ */
@@ -476,8 +515,51 @@
 
   btnImg.addEventListener('click', () => {
     if (!inputEl.value.trim()) return flash(btnImg, '请先输入内容');
-    generate();      // 保证数据是最新的
-    renderImage();   // 再绘制图片
+
+    // 先同步打开窗口，避免被浏览器当成异步弹窗拦截
+    const w = window.open('', '_blank');
+
+    // 生成最新表格数据
+    generate();
+
+    const dataUrl = buildImageDataUrl();
+    if (!dataUrl) {
+      if (w) w.close();
+      return;
+    }
+
+    if (w) {
+      const html = `<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>金额统计表</title>
+<style>
+  html,body{margin:0;padding:0;background:#ffffff;}
+  body{display:flex;justify-content:center;align-items:flex-start;min-height:100vh;}
+  img{
+    display:block;width:100%;max-width:750px;height:auto;
+    -webkit-touch-callout:default;
+    user-select:none;
+  }
+</style>
+</head>
+<body><img src="${dataUrl}" alt="金额统计表"></body>
+</html>`;
+
+      w.document.write(html);
+      w.document.close();
+      w.focus();
+
+      // 新页面已显示图片，当前页面隐藏预览
+      hideImage();
+    } else {
+      // 弹窗被拦截，回退到当前页面显示
+      tableImg.src = dataUrl;
+      imageSection.classList.add('show');
+      flash(btnImg, '弹窗被拦截，已显示图片');
+    }
   });
 
   btnImgAgain.addEventListener('click', () => {
