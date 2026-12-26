@@ -87,7 +87,6 @@
     <button class="primary" id="btnGen">生成表格</button>
     <button class="green" id="btnImg">生成图片</button>
     <button id="btnClear">清空</button>
-    <button id="btnCopy">复制表格</button>
   </div>
 
   <div id="result"><div class="empty">还没有内容，请先在上方输入。</div></div>
@@ -114,7 +113,6 @@
   const btnGen    = document.getElementById('btnGen');
   const btnImg    = document.getElementById('btnImg');
   const btnClear  = document.getElementById('btnClear');
-  const btnCopy   = document.getElementById('btnCopy');
   const imageSection = document.getElementById('imageSection');
   const tableImg  = document.getElementById('tableImg');
   const btnImgDownload = document.getElementById('btnImgDownload');
@@ -471,35 +469,10 @@
     tableImg.removeAttribute('src');
   }
 
-  /* ============ 复制表格（TSV 文本） ============ */
-
-  function buildTSV() {
-    const rows = ['序号\t原始内容\t项目\t金额'];
-    lastData.forEach((r, i) => {
-      rows.push(
-        `${i + 1}\t${r.raw}\t${r.desc}\t${r.amountCents === null ? '' : money(r.amountCents)}`
-      );
-    });
-    rows.push(`\t\t合计\t${money(lastTotalCents)}`);
-    return rows.join('\n');
-  }
-
   function flash(btn, text) {
     const old = btn.textContent;
     btn.textContent = text;
     setTimeout(() => (btn.textContent = old), 1400);
-  }
-
-  function fallbackCopy(text) {
-    const ta = document.createElement('textarea');
-    ta.value = text;
-    ta.style.position = 'fixed';
-    ta.style.opacity = '0';
-    document.body.appendChild(ta);
-    ta.select();
-    try { document.execCommand('copy'); flash(btnCopy, '已复制 ✓'); }
-    catch (e) { flash(btnCopy, '复制失败'); }
-    document.body.removeChild(ta);
   }
 
   /* ============ 事件绑定 ============ */
@@ -578,18 +551,6 @@
     lastTotalCents = 0;
     resultEl.innerHTML = '<div class="empty">还没有内容，请先在上方输入。</div>';
     hideImage();
-  });
-
-  btnCopy.addEventListener('click', () => {
-    if (!lastData.length) return flash(btnCopy, '暂无数据');
-    const tsv = buildTSV();
-    if (navigator.clipboard && navigator.clipboard.writeText) {
-      navigator.clipboard.writeText(tsv)
-        .then(() => flash(btnCopy, '已复制 ✓'))
-        .catch(() => fallbackCopy(tsv));
-    } else {
-      fallbackCopy(tsv);
-    }
   });
 
   // Ctrl / Cmd + Enter 快捷生成
