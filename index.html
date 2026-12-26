@@ -11,8 +11,7 @@
     font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
   }
   .wrap{max-width:840px;margin:0 auto}
-  h1{font-size:22px;margin:0 0 6px}
-  .hint{color:#6b7280;font-size:13px;margin:0 0 16px;line-height:1.7}
+  h1{font-size:22px;margin:0 0 16px}
   code{background:#eef0f3;padding:1px 6px;border-radius:4px;font-size:12px}
   textarea{
     width:100%;height:230px;padding:14px;border-radius:12px;border:1px solid #dfe3e8;
@@ -80,11 +79,6 @@
 <body>
 <div class="wrap">
   <h1>金额提取 · 自动生成表格</h1>
-  <p class="hint">
-    每行一条记录，例如 <code>23元耙耙柑</code>；金额前加 <code>-</code>、<code>一</code> 或中文减号
-    <code>－</code> 表示减去，如 <code>-5元停车票</code>、<code>－5元停车票</code>、<code>一5元停车票</code>。
-    点击「生成表格」即可，金额按“分”累加，保证合计准确。
-  </p>
 
   <!-- 默认值为空（标签中间不留任何空白） -->
   <textarea id="input" placeholder="请粘贴或输入消费记录，每行一条…"></textarea>
