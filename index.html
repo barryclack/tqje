@@ -130,9 +130,11 @@
   // 各种“负号”字符：半角减号、数学减号、全角减号、en dash、em dash、小连字符、中文“一”
   const NEG_CHARS = '[－−–—﹣一-]';
 
+  // 金额单位：元，以及手写误写成“亓”
+  const UNIT_CHARS = '[元亓]';
+
   /* ============ 金额精确计算（以“分”为单位，支持负数） ============ */
 
-  // 统一把各种减号/负号字符转成 '-'
   function normalizeNegChars(str) {
     return String(str).replace(/[－−–—﹣一]/g, '-');
   }
@@ -161,7 +163,6 @@
     return sign * cents;
   }
 
-  // 不带 ¥ 的金额文本，负数带 - 号，如 -5.00
   function money(cents) {
     const sign = cents < 0 ? '-' : '';
     const abs = Math.abs(cents);
@@ -170,28 +171,30 @@
     return sign + yuan + '.' + String(fen).padStart(2, '0');
   }
 
-  // 带 ¥ 的金额文本，负数显示为 -¥5.00
   function moneyWithSymbol(cents) {
     return cents < 0 ? '-¥' + money(-cents) : '¥' + money(cents);
   }
 
-  /* ============ 文本解析（支持 - / 一 / 中文减号 作为负号） ============ */
+  /* ============ 文本解析：金额必须带“元”或“亓” ============ */
 
   function parseInput(text) {
     const lines = text.split(/\r?\n/).map(s => s.trim()).filter(Boolean);
+    // 金额前可带负号；金额后必须是“元”或“亓”
+    const re = new RegExp(
+      '(' + NEG_CHARS + '?\\s*\\d+(?:\\.\\d+)?)\\s*' + UNIT_CHARS
+    );
 
     return lines.map(line => {
-      // 金额前可带半角减号、数学减号、全角减号、破折号、中文“一”
-      const re = new RegExp('(' + NEG_CHARS + '?\\s*\\d+(?:\\.\\d+)?)\\s*元');
-      const m = line.match(re) || line.match(new RegExp('(' + NEG_CHARS + '?\\s*\\d+(?:\\.\\d+)?)'));
+      const m = line.match(re);
 
+      // 没有“元/亓”，视为未识别
       if (!m) {
         return { raw: line, desc: line, amountCents: null };
       }
 
       const amountCents = toCents(m[1]);
 
-      // 去掉被匹配到的金额文本，剩余作为项目名
+      // 去掉“金额+单位”部分，剩余作为项目名
       const desc = (line.slice(0, m.index) + ' ' + line.slice(m.index + m[0].length))
         .replace(/\s+/g, ' ').trim();
 
@@ -272,7 +275,6 @@
     ctx.closePath();
   }
 
-  // 超出宽度时截断并加省略号
   function fitText(ctx, text, maxW) {
     if (ctx.measureText(text).width <= maxW) return text;
     let s = text;
@@ -289,11 +291,10 @@
     const badCount  = data.filter(r => r.amountCents === null).length;
     const totalCents = lastTotalCents;
 
-    /* ---- 布局参数（逻辑像素） ---- */
     const W        = 750;
     const padX     = 24;
-    const tableW   = W - padX * 2;          // 702
-    const cols     = [56, 240, 246, 160];   // 合计 702
+    const tableW   = W - padX * 2;
+    const cols     = [56, 240, 246, 160];
     const rowH     = 44;
     const headH    = 40;
     const footH    = 46;
@@ -307,7 +308,6 @@
     const tableTop = topPad + titleH + gapTitle + cardH + gapCard;
     const H = tableTop + headH + data.length * rowH + footH + bottomPad;
 
-    /* ---- 高清适配（避免画布超高） ---- */
     let dpr = Math.min(window.devicePixelRatio || 1, 2);
     if (H * dpr > 16000) dpr = Math.max(1, 16000 / H);
 
@@ -319,17 +319,14 @@
     ctx.scale(dpr, dpr);
     ctx.textBaseline = 'middle';
 
-    /* ---- 白色底 ---- */
     ctx.fillStyle = '#ffffff';
     ctx.fillRect(0, 0, W, H);
 
-    /* ---- 标题 ---- */
     ctx.textAlign = 'left';
     ctx.fillStyle = '#1f2937';
     ctx.font = `bold 20px ${FONT}`;
     ctx.fillText('金额统计', padX, topPad + titleH / 2);
 
-    /* ---- 顶部渐变统计卡片 ---- */
     const cardY = topPad + titleH + gapTitle;
     roundRect(ctx, padX, cardY, tableW, cardH, 14);
     const grad = ctx.createLinearGradient(padX, cardY, padX + tableW, cardY + cardH);
@@ -355,7 +352,6 @@
       padX + tableW - 20, cardY + cardH / 2
     );
 
-    /* ---- 表格列坐标 ---- */
     const tableX = padX;
     const colX = [
       tableX,
@@ -364,7 +360,6 @@
       tableX + cols[0] + cols[1] + cols[2]
     ];
 
-    /* ---- 表头 ---- */
     ctx.fillStyle = '#fafbfc';
     ctx.fillRect(tableX, tableTop, tableW, headH);
 
@@ -378,7 +373,6 @@
     ctx.textAlign = 'right';
     ctx.fillText('金额(元)',  tableX + tableW - 14, headMid);
 
-    // 表头下边线
     ctx.strokeStyle = '#f1f3f5';
     ctx.lineWidth = 1;
     ctx.beginPath();
@@ -386,40 +380,34 @@
     ctx.lineTo(tableX + tableW, tableTop + headH + 0.5);
     ctx.stroke();
 
-    /* ---- 数据行 ---- */
     data.forEach((r, i) => {
       const rowY = tableTop + headH + i * rowH;
       const midY = rowY + rowH / 2;
       const bad  = r.amountCents === null;
 
-      if (bad) {                       // 未识别行浅红底
+      if (bad) {
         ctx.fillStyle = '#fff8f8';
         ctx.fillRect(tableX, rowY, tableW, rowH);
       }
 
-      // 序号
       ctx.textAlign = 'left';
       ctx.font = `13px ${FONT}`;
       ctx.fillStyle = '#9ca3af';
       ctx.fillText(String(i + 1), colX[0] + 14, midY);
 
-      // 原始内容
       ctx.font = `14px ${FONT}`;
       ctx.fillStyle = bad ? '#ef4444' : '#6b7280';
       ctx.fillText(fitText(ctx, r.raw, cols[1] - 26), colX[1] + 12, midY);
 
-      // 项目
       ctx.font = `14px ${FONT}`;
       ctx.fillStyle = bad ? '#ef4444' : '#1f2937';
       ctx.fillText(fitText(ctx, r.desc, cols[2] - 26), colX[2] + 12, midY);
 
-      // 金额（右对齐，负数显示 - 号）
       ctx.textAlign = 'right';
       ctx.font = `bold 14px ${FONT}`;
       ctx.fillStyle = bad ? '#ef4444' : '#1f2937';
       ctx.fillText(bad ? '—' : money(r.amountCents), tableX + tableW - 14, midY);
 
-      // 行分隔线
       ctx.strokeStyle = '#f1f3f5';
       ctx.lineWidth = 1;
       ctx.beginPath();
@@ -428,7 +416,6 @@
       ctx.stroke();
     });
 
-    /* ---- 合计行 ---- */
     const footY = tableTop + headH + data.length * rowH;
 
     ctx.fillStyle = '#fafbfc';
@@ -456,7 +443,6 @@
     return canvas.toDataURL('image/png');
   }
 
-  // 当前页面预览（弹窗被拦截时兜底）
   function renderImage() {
     const dataUrl = buildImageDataUrl();
     if (!dataUrl) return;
@@ -482,10 +468,8 @@
   btnImg.addEventListener('click', () => {
     if (!inputEl.value.trim()) return flash(btnImg, '请先输入内容');
 
-    // 先同步打开窗口，避免被浏览器当成异步弹窗拦截
     const w = window.open('', '_blank');
 
-    // 生成最新表格数据
     generate();
 
     const dataUrl = buildImageDataUrl();
@@ -518,10 +502,8 @@
       w.document.close();
       w.focus();
 
-      // 新页面已显示图片，当前页面隐藏预览
       hideImage();
     } else {
-      // 弹窗被拦截，回退到当前页面显示
       tableImg.src = dataUrl;
       imageSection.classList.add('show');
       flash(btnImg, '弹窗被拦截，已显示图片');
@@ -553,7 +535,6 @@
     hideImage();
   });
 
-  // Ctrl / Cmd + Enter 快捷生成
   inputEl.addEventListener('keydown', e => {
     if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') generate();
   });
