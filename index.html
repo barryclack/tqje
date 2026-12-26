@@ -81,8 +81,8 @@
 <div class="wrap">
   <h1>金额提取 · 自动生成表格</h1>
   <p class="hint">
-    每行一条记录，例如 <code>23元耙耙柑</code>；金额前加 <code>-</code> 表示减去，如 <code>-5元停车票</code>。
-    点击「生成表格」即可，金额按“分”累加，保证合计准确。
+    每行一条记录，例如 <code>23元耙耙柑</code>；金额前加 <code>-</code> 或 <code>一</code> 表示减去，
+    如 <code>-5元停车票</code>、<code>一5元停车票</code>。点击「生成表格」即可，金额按“分”累加，保证合计准确。
   </p>
 
   <!-- 默认值为空（标签中间不留任何空白） -->
@@ -138,8 +138,16 @@
 
   /* ============ 金额精确计算（以“分”为单位，支持负数） ============ */
 
+  // 负号兼容：-  、中文减号 −  、手写被识别成“一”的中文一
   function toCents(numStr) {
-    let s = String(numStr).replace(/\s+/g, '').replace('−', '-');
+    let s = String(numStr)
+      .replace(/\s+/g, '')
+      .replace(/[−]/g, '-');
+
+    // 开头的“一”按负号处理
+    if (s[0] === '一') {
+      s = '-' + s.slice(1);
+    }
 
     let sign = 1;
     if (s[0] === '-') {
@@ -162,7 +170,7 @@
     return sign * cents;
   }
 
-  // 返回不带 ¥ 的金额文本，负数带 - 号，如 -5.00
+  // 不带 ¥ 的金额文本，负数带 - 号，如 -5.00
   function money(cents) {
     const sign = cents < 0 ? '-' : '';
     const abs = Math.abs(cents);
@@ -171,20 +179,20 @@
     return sign + yuan + '.' + String(fen).padStart(2, '0');
   }
 
-  // 返回带 ¥ 的金额文本，负数显示为 -¥5.00
+  // 带 ¥ 的金额文本，负数显示为 -¥5.00
   function moneyWithSymbol(cents) {
     return cents < 0 ? '-¥' + money(-cents) : '¥' + money(cents);
   }
 
-  /* ============ 文本解析（支持金额前 - 号） ============ */
+  /* ============ 文本解析（支持 - / − / 一 作为负号） ============ */
 
   function parseInput(text) {
     const lines = text.split(/\r?\n/).map(s => s.trim()).filter(Boolean);
 
     return lines.map(line => {
-      // 优先匹配 “金额+元”，金额前可带 - 号（含中文减号 −）
-      const m = line.match(/([-−]?\s*\d+(?:\.\d+)?)\s*元/) ||
-                line.match(/([-−]?\s*\d+(?:\.\d+)?)/);
+      // 金额前可带 - 、中文减号 − 、或中文“一”
+      const m = line.match(/([-−一]?\s*\d+(?:\.\d+)?)\s*元/) ||
+                line.match(/([-−一]?\s*\d+(?:\.\d+)?)/);
 
       if (!m) {
         return { raw: line, desc: line, amountCents: null };
