@@ -2,19 +2,18 @@
 <html lang="zh-CN">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>金额提取 · 自动生成表格</title>
     <style>
-        /* 全局变量与重置 */
         :root {
             --bg-color: #f5f7fa;
             --card-bg: #ffffff;
-            --text-main: #111827;
+            --text-main: #1f2937;
             --text-secondary: #4b5563;
             --text-muted: #9ca3af;
             --border-color: #e5e7eb;
-            --btn-blue: #3b82f6;
-            --btn-blue-hover: #2563eb;
+            --btn-blue: #4f8ef7;
+            --btn-blue-hover: #3b7be5;
             --btn-green: #10b981;
             --btn-green-hover: #059669;
             --danger: #dc2626;
@@ -32,42 +31,42 @@
             background-color: var(--bg-color);
             color: var(--text-main);
             line-height: 1.5;
-            padding: 24px 16px 64px;
+            padding: 20px 16px 60px;
             -webkit-tap-highlight-color: transparent;
         }
 
         .container {
             width: 100%;
-            max-width: 760px;
+            max-width: 520px;
             margin: 0 auto;
         }
 
-        /* 1. 顶部左对齐深色加粗标题 */
+        /* 1. 标题 */
         .page-title {
             font-size: 22px;
             font-weight: 700;
             color: #111827;
             text-align: left;
-            margin-bottom: 16px;
+            margin-bottom: 14px;
             letter-spacing: -0.01em;
         }
 
-        /* 2. 大圆角纯白多行输入框 */
+        /* 2. 输入框 */
         .input-area {
             width: 100%;
-            height: 220px;
+            height: 200px;
             min-height: 140px;
             background-color: var(--card-bg);
-            border: 1px solid #d1d5db;
+            border: 1px solid var(--border-color);
             border-radius: 16px;
-            padding: 16px;
+            padding: 14px 16px;
             font-size: 15px;
-            line-height: 1.6;
+            line-height: 1.65;
             color: var(--text-main);
             font-family: inherit;
             resize: vertical;
             outline: none;
-            box-shadow: 0 1px 2px rgba(0, 0, 0, 0.03);
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.03);
             transition: border-color 0.2s, box-shadow 0.2s;
             display: block;
         }
@@ -78,24 +77,24 @@
 
         .input-area:focus {
             border-color: var(--btn-blue);
-            box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.15);
+            box-shadow: 0 0 0 3px rgba(79, 142, 247, 0.16);
         }
 
-        /* 3. 横向排列三个操作按钮 */
+        /* 3. 按钮组 */
         .btn-group {
             display: flex;
-            flex-wrap: wrap;
+            flex-wrap: nowrap;
             align-items: center;
             justify-content: flex-start;
-            gap: 12px;
-            margin: 16px 0 18px;
+            gap: 10px;
+            margin: 14px 0 16px;
         }
 
         .btn {
             appearance: none;
             border: none;
             border-radius: 10px;
-            padding: 11px 22px;
+            padding: 10px 20px;
             font-size: 14px;
             font-weight: 600;
             font-family: inherit;
@@ -114,7 +113,7 @@
         .btn-primary {
             background-color: var(--btn-blue);
             color: #ffffff;
-            box-shadow: 0 2px 6px rgba(59, 130, 246, 0.25);
+            box-shadow: 0 2px 8px rgba(79, 142, 247, 0.28);
         }
 
         .btn-primary:hover {
@@ -124,7 +123,7 @@
         .btn-success {
             background-color: var(--btn-green);
             color: #ffffff;
-            box-shadow: 0 2px 6px rgba(16, 185, 129, 0.25);
+            box-shadow: 0 2px 8px rgba(16, 185, 129, 0.25);
         }
 
         .btn-success:hover {
@@ -142,169 +141,175 @@
             border-color: #9ca3af;
         }
 
-        /* 4. 下方结果卡片区 */
-        .result-card {
+        /* 4. 空状态卡片 */
+        .empty-card {
             background-color: var(--card-bg);
-            border: 1px solid var(--border-color);
+            border: 1px dashed #d1d5db;
             border-radius: 16px;
-            overflow: hidden;
-            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
-        }
-
-        .empty-state {
-            padding: 48px 20px;
+            padding: 46px 16px;
             text-align: center;
             color: var(--text-muted);
             font-size: 14px;
         }
 
-        /* 汇总信息栏 */
-        .summary-grid {
+        /* 5. 顶部蓝色渐变总金额卡片 */
+        .total-hero {
+            background: linear-gradient(135deg, #4f8ef7 0%, #6aa5ff 100%);
+            border-radius: 16px;
+            padding: 18px 20px;
+            color: #ffffff;
+            margin-bottom: 12px;
+            box-shadow: 0 8px 20px rgba(79, 142, 247, 0.22);
+        }
+
+        .total-hero-label {
+            font-size: 13px;
+            opacity: 0.92;
+            margin-bottom: 6px;
+            font-weight: 500;
+        }
+
+        .total-hero-value {
+            font-size: 32px;
+            font-weight: 700;
+            line-height: 1.15;
+            letter-spacing: -0.02em;
+            font-variant-numeric: tabular-nums;
+        }
+
+        /* 6. 双栏统计卡片 */
+        .stats-grid {
             display: grid;
             grid-template-columns: repeat(2, 1fr);
             gap: 12px;
-            padding: 16px;
-            background-color: #f8fafc;
-            border-bottom: 1px solid var(--border-color);
+            margin-bottom: 12px;
         }
 
-        @media (min-width: 560px) {
-            .summary-grid {
-                grid-template-columns: repeat(4, 1fr);
-            }
+        .stat-card {
+            background-color: var(--card-bg);
+            border: 1px solid #f0f2f5;
+            border-radius: 14px;
+            padding: 14px 16px;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.03);
         }
 
-        .summary-item {
-            background-color: #ffffff;
-            border: 1px solid #e5e7eb;
-            border-radius: 10px;
-            padding: 10px 12px;
-        }
-
-        .summary-label {
+        .stat-label {
             font-size: 12px;
-            color: var(--text-secondary);
-            margin-bottom: 4px;
+            color: #6b7280;
+            margin-bottom: 6px;
         }
 
-        .summary-value {
-            font-size: 16px;
+        .stat-value {
+            font-size: 22px;
             font-weight: 700;
-            color: var(--text-main);
-            word-break: break-all;
+            color: #111827;
+            line-height: 1.2;
+            font-variant-numeric: tabular-nums;
         }
 
-        .text-blue { color: var(--btn-blue) !important; }
-        .text-green { color: var(--btn-green) !important; }
-        .text-red { color: var(--danger) !important; }
-
-        /* 明细表格 */
-        .table-scroll {
-            width: 100%;
-            overflow-x: auto;
-            -webkit-overflow-scrolling: touch;
+        /* 7. 清爽 3 列表格卡片 */
+        .table-card {
+            background-color: var(--card-bg);
+            border: 1px solid #f0f2f5;
+            border-radius: 16px;
+            overflow: hidden;
+            box-shadow: 0 1px 4px rgba(0, 0, 0, 0.04);
         }
 
         table.detail-table {
             width: 100%;
             border-collapse: collapse;
-            min-width: 480px;
+            table-layout: fixed;
             font-size: 14px;
         }
 
         table.detail-table th {
-            background-color: #f9fafb;
-            color: #6b7280;
+            background-color: #f8fafc;
+            color: #374151;
             font-size: 12px;
-            font-weight: 600;
-            padding: 12px;
+            font-weight: 700;
+            padding: 12px 10px;
             text-align: left;
             border-bottom: 1px solid var(--border-color);
             white-space: nowrap;
         }
 
         table.detail-table td {
-            padding: 10px 12px;
+            padding: 12px 10px;
             border-bottom: 1px solid #f3f4f6;
             vertical-align: middle;
+            word-break: break-word;
+            line-height: 1.45;
         }
 
         table.detail-table tr:last-child td {
             border-bottom: none;
         }
 
-        table.detail-table tr.is-neg {
-            background-color: var(--danger-bg);
-        }
-
-        .col-index {
-            width: 56px;
+        .col-idx {
+            width: 42px;
             text-align: center !important;
             color: #9ca3af;
-            font-size: 13px;
+            font-size: 12px;
         }
 
-        .col-amount {
-            width: 96px;
+        .col-item {
+            width: auto;
+            color: #111827;
+        }
+
+        .col-amt {
+            width: 88px;
             text-align: right !important;
             font-weight: 700;
             white-space: nowrap;
+            padding-right: 14px !important;
+            font-variant-numeric: tabular-nums;
+            color: #111827;
         }
 
-        .col-step {
-            width: 160px;
-            text-align: right !important;
-            color: #4b5563;
+        /* 未识别行高亮 */
+        tr.row-unrecognized td {
+            background-color: var(--danger-bg);
+            color: var(--danger) !important;
+        }
+
+        .amt-unrec {
+            color: var(--danger) !important;
+            font-size: 12px;
+            font-weight: 600;
+        }
+
+        /* 底部合计栏 */
+        .table-footer {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 14px 14px;
+            background-color: #f8fafc;
+            border-top: 1px solid var(--border-color);
+            gap: 8px;
+        }
+
+        .footer-label {
             font-size: 13px;
+            font-weight: 700;
+            color: #111827;
+        }
+
+        .footer-total {
+            font-size: 16px;
+            font-weight: 700;
+            color: #4f8ef7;
             white-space: nowrap;
             font-variant-numeric: tabular-nums;
         }
 
-        .name-wrap {
-            display: flex;
-            align-items: center;
-            gap: 6px;
-        }
-
-        .badge-neg {
-            display: inline-block;
-            background-color: #fee2e2;
-            color: var(--danger);
-            font-size: 11px;
-            font-weight: 600;
-            padding: 2px 6px;
-            border-radius: 6px;
-            flex-shrink: 0;
-        }
-
-        .name-editor {
-            width: 100%;
-            border: 1px solid transparent;
-            background: transparent;
-            border-radius: 6px;
-            padding: 5px 8px;
-            font-size: 14px;
-            color: var(--text-main);
-            font-family: inherit;
-            outline: none;
-            transition: border-color 0.15s, background-color 0.15s;
-        }
-
-        .name-editor:hover {
-            border-color: #d1d5db;
-            background-color: #ffffff;
-        }
-
-        .name-editor:focus {
-            border-color: var(--btn-blue);
-            background-color: #ffffff;
-        }
-
-        /* 图片预览模态框 */
+        /* 图片预览弹窗 */
         .modal {
             position: fixed;
             inset: 0;
-            background: rgba(17, 24, 39, 0.55);
+            background: rgba(17, 24, 39, 0.58);
             display: none;
             align-items: center;
             justify-content: center;
@@ -320,19 +325,19 @@
             background: #ffffff;
             border-radius: 16px;
             width: 100%;
-            max-width: 600px;
+            max-width: 480px;
             max-height: 90vh;
             display: flex;
             flex-direction: column;
             overflow: hidden;
-            box-shadow: 0 20px 45px rgba(0, 0, 0, 0.22);
+            box-shadow: 0 20px 45px rgba(0, 0, 0, 0.25);
         }
 
         .modal-header {
             display: flex;
             align-items: center;
             justify-content: space-between;
-            padding: 14px 18px;
+            padding: 14px 16px;
             border-bottom: 1px solid var(--border-color);
         }
 
@@ -353,7 +358,7 @@
         }
 
         .modal-body {
-            padding: 16px;
+            padding: 14px;
             overflow-y: auto;
             background-color: #f3f4f6;
             text-align: center;
@@ -364,14 +369,14 @@
             height: auto;
             border-radius: 8px;
             background-color: #ffffff;
-            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
         }
 
         .modal-footer {
             display: flex;
             justify-content: flex-end;
             gap: 10px;
-            padding: 12px 18px;
+            padding: 12px 16px;
             border-top: 1px solid var(--border-color);
             background-color: #ffffff;
         }
@@ -384,7 +389,7 @@
             transform: translateX(-50%) translateY(-16px);
             background: rgba(17, 24, 39, 0.92);
             color: #ffffff;
-            padding: 10px 20px;
+            padding: 9px 18px;
             border-radius: 999px;
             font-size: 13px;
             font-weight: 500;
@@ -404,10 +409,8 @@
 </head>
 <body>
     <main class="container">
-        <!-- 顶部左对齐标题 -->
         <h1 class="page-title">金额提取 · 自动生成表格</h1>
 
-        <!-- 多行输入框 -->
         <textarea
             id="inputText"
             class="input-area"
@@ -415,20 +418,17 @@
             spellcheck="false"
         ></textarea>
 
-        <!-- 操作按钮组 -->
         <div class="btn-group">
             <button type="button" id="btnGenerate" class="btn btn-primary">生成表格</button>
             <button type="button" id="btnImage" class="btn btn-success">生成图片</button>
             <button type="button" id="btnClear" class="btn btn-outline">清空</button>
         </div>
 
-        <!-- 结果卡片区 -->
-        <section id="resultCard" class="result-card">
-            <div class="empty-state">还没有内容，请先在上方输入。</div>
+        <section id="resultArea">
+            <div class="empty-card">还没有内容，请先在上方输入。</div>
         </section>
     </main>
 
-    <!-- 高清图片预览弹窗 -->
     <div id="imageModal" class="modal" role="dialog" aria-modal="true" aria-label="表格图片预览">
         <div class="modal-panel">
             <div class="modal-header">
@@ -445,503 +445,511 @@
         </div>
     </div>
 
-    <!-- 轻提示 Toast -->
     <div id="toast" class="toast"></div>
 
     <script>
-        (function () {
-            'use strict';
+        document.addEventListener('DOMContentLoaded', function () {
+            try {
+                var inputText = document.getElementById('inputText');
+                var btnGenerate = document.getElementById('btnGenerate');
+                var btnImage = document.getElementById('btnImage');
+                var btnClear = document.getElementById('btnClear');
+                var resultArea = document.getElementById('resultArea');
 
-            // DOM 元素引用
-            var inputText = document.getElementById('inputText');
-            var btnGenerate = document.getElementById('btnGenerate');
-            var btnImage = document.getElementById('btnImage');
-            var btnClear = document.getElementById('btnClear');
-            var resultCard = document.getElementById('resultCard');
+                var imageModal = document.getElementById('imageModal');
+                var previewImage = document.getElementById('previewImage');
+                var btnModalClose = document.getElementById('btnModalClose');
+                var btnModalCancel = document.getElementById('btnModalCancel');
+                var btnDownload = document.getElementById('btnDownload');
+                var toastEl = document.getElementById('toast');
 
-            var imageModal = document.getElementById('imageModal');
-            var previewImage = document.getElementById('previewImage');
-            var btnModalClose = document.getElementById('btnModalClose');
-            var btnModalCancel = document.getElementById('btnModalCancel');
-            var btnDownload = document.getElementById('btnDownload');
-            var toastEl = document.getElementById('toast');
+                var records = [];
+                var lastDataUrl = '';
+                var toastTimer = null;
 
-            // 状态数据
-            var items = [];
-            var lastDataUrl = '';
-            var toastTimer = null;
-
-            // ================= 精确数学工具（防浮点误差） =================
-
-            /**
-             * 放大 100 倍转为整数（“分”），杜绝 0.1 + 0.2 浮点误差
-             */
-            function toCents(num) {
-                return Math.round((Number(num) + Number.EPSILON) * 100);
-            }
-
-            /**
-             * 将整数“分”格式化为干净的数值字符串（不带 ￥）
-             */
-            function formatNum(cents) {
-                var val = cents / 100;
-                if (cents % 100 === 0) {
-                    return String(val);
+                function toCents(num) {
+                    return Math.round((Number(num) + Number.EPSILON) * 100);
                 }
-                return val.toFixed(2).replace(/\.?0+$/, '');
-            }
 
-            /**
-             * HTML 转义，防止特殊字符破坏表格结构
-             */
-            function escapeHtml(str) {
-                return String(str)
-                    .replace(/&/g, '&amp;')
-                    .replace(/</g, '&lt;')
-                    .replace(/>/g, '&gt;')
-                    .replace(/"/g, '&quot;')
-                    .replace(/'/g, '&#39;');
-            }
+                function formatFixed2(cents) {
+                    return (cents / 100).toFixed(2);
+                }
 
-            /**
-             * 轻提示 Toast
-             */
-            function showToast(msg) {
-                toastEl.textContent = msg;
-                toastEl.classList.add('show');
-                if (toastTimer) clearTimeout(toastTimer);
-                toastTimer = setTimeout(function () {
-                    toastEl.classList.remove('show');
-                }, 2200);
-            }
+                function formatSignedFixed2(cents) {
+                    var prefix = cents < 0 ? '-' : '';
+                    return prefix + formatFixed2(Math.abs(cents));
+                }
 
-            // ================= 核心金额解析引擎 =================
-            /**
-             * 1. 支持所有常见货币单位：元、亓（手写误识别）、块、圆、￥、¥，支持整数和小数。
-             * 2. 允许金额直接夹在汉字和数字之间（如“铁路高个子24元2包精白沙”）。
-             * 3. 支持同一行连写（如“+12元精白+2元红苹果+24元精白沙”）。
-             * 4. 仅当负号（-、－、—、–、─、﹣、一）紧贴在金额前面时识别为负数，
-             *    绝不把金额后面或品名里的“一”（如“220元一条黄芙”、“16元饮料和一次性杯子”）误判为负号。
-             * 5. 不使用正则后行断言，确保所有浏览器零报错。
-             */
-            function parseText(raw) {
-                if (!raw || !raw.trim()) return [];
+                function escapeHtml(str) {
+                    return String(str)
+                        .replace(/&/g, '&amp;')
+                        .replace(/</g, '&lt;')
+                        .replace(/>/g, '&gt;')
+                        .replace(/"/g, '&quot;')
+                        .replace(/'/g, '&#39;');
+                }
 
-                var lines = raw.split(/\r?\n/);
-                var extracted = [];
-                // 匹配可选负号 + (前置￥/¥ + 数字) 或 (数字 + 后置元/亓/块/圆)
-                var regex = /([-－—–─﹣一]\s*)?(?:[￥¥]\s*(\d+(?:\.\d{1,2})?)|(\d+(?:\.\d{1,2})?)\s*(?:元|亓|块|圆))/g;
+                function showToast(msg) {
+                    if (!toastEl) return;
+                    toastEl.textContent = msg;
+                    toastEl.classList.add('show');
+                    if (toastTimer) clearTimeout(toastTimer);
+                    toastTimer = setTimeout(function () {
+                        toastEl.classList.remove('show');
+                    }, 2200);
+                }
 
-                for (var l = 0; l < lines.length; l++) {
-                    var line = lines[l].trim();
-                    if (!line) continue;
+                /**
+                 * 核心解析引擎：
+                 * 1. 只识别货币单位：元、亓，以及前缀符号 ￥、¥（不识别“块”和“圆”）。
+                 * 2. 支持同一行多个金额连写，以及金额夹在汉字和数字中间。
+                 * 3. 负号识别：金额前面紧邻 -、－、—、–、─、﹣、或中文“一”（允许中间有空格）。
+                 *    金额后面的“一”不会被误判。
+                 */
+                function parseText(raw) {
+                    if (!raw || !raw.trim()) return [];
 
-                    regex.lastIndex = 0;
-                    var matches = [];
-                    var m;
+                    var lines = raw.split(/\r?\n/);
+                    var list = [];
+                    var regex = /([-－—–─﹣一]\s*)?(?:[￥¥]\s*(\d+(?:\.\d{1,2})?)|(\d+(?:\.\d{1,2})?)\s*(?:元|亓))/g;
 
-                    while ((m = regex.exec(line)) !== null) {
-                        var minusToken = m[1] || '';
-                        var numStr = m[2] || m[3];
-                        var absVal = parseFloat(numStr);
+                    for (var l = 0; l < lines.length; l++) {
+                        var line = lines[l].trim();
+                        if (!line) continue;
 
-                        if (!isNaN(absVal) && absVal > 0) {
-                            // 仅在负号紧贴金额前时判定为负数
-                            var isNegative = Boolean(minusToken);
-                            var cents = toCents(absVal) * (isNegative ? -1 : 1);
+                        regex.lastIndex = 0;
+                        var matches = [];
+                        var m;
 
-                            matches.push({
-                                start: m.index,
-                                end: m.index + m[0].length,
-                                cents: cents,
-                                isNegative: isNegative
+                        while ((m = regex.exec(line)) !== null) {
+                            var minusToken = m[1] || '';
+                            var numStr = m[2] || m[3];
+                            var absVal = parseFloat(numStr);
+
+                            if (!isNaN(absVal) && absVal > 0) {
+                                var isNegative = minusToken.length > 0;
+                                var cents = toCents(absVal) * (isNegative ? -1 : 1);
+                                matches.push({
+                                    start: m.index,
+                                    end: m.index + m[0].length,
+                                    cents: cents,
+                                    isNegative: isNegative
+                                });
+                            }
+                        }
+
+                        if (matches.length === 0) {
+                            list.push({
+                                item: line,
+                                cents: 0,
+                                recognized: false,
+                                isNegative: false
+                            });
+                            continue;
+                        }
+
+                        if (matches.length === 1) {
+                            var one = matches[0];
+                            var before = line.slice(0, one.start).replace(/^[+＋,，;；\s]+|[+＋,，;；\s]+$/g, '');
+                            var after = line.slice(one.end).replace(/^[+＋,，;；\s]+|[+＋,，;；\s]+$/g, '');
+                            var itemName = '';
+                            if (before && after) {
+                                itemName = before + ' ' + after;
+                            } else {
+                                itemName = before || after;
+                            }
+                            list.push({
+                                item: itemName.trim() || '—',
+                                cents: one.cents,
+                                recognized: true,
+                                isNegative: one.isNegative
+                            });
+                            continue;
+                        }
+
+                        for (var i = 0; i < matches.length; i++) {
+                            var curr = matches[i];
+                            var prevEnd = i === 0 ? 0 : matches[i - 1].end;
+                            var nextStart = i === matches.length - 1 ? line.length : matches[i + 1].start;
+
+                            var beforeSeg = line.slice(prevEnd, curr.start).replace(/^[+＋,，;；\s]+|[+＋,，;；\s]+$/g, '');
+                            var afterSeg = line.slice(curr.end, nextStart).replace(/^[+＋,，;；\s]+|[+＋,，;；\s]+$/g, '');
+
+                            var name = '';
+                            if (afterSeg) {
+                                name = (i === 0 && beforeSeg) ? (beforeSeg + ' ' + afterSeg) : afterSeg;
+                            } else if (beforeSeg) {
+                                name = beforeSeg;
+                            } else {
+                                name = '—';
+                            }
+
+                            list.push({
+                                item: name.trim() || '—',
+                                cents: curr.cents,
+                                recognized: true,
+                                isNegative: curr.isNegative
                             });
                         }
                     }
 
-                    if (matches.length === 0) continue;
+                    return list;
+                }
 
-                    for (var i = 0; i < matches.length; i++) {
-                        var curr = matches[i];
-                        var prevEnd = i === 0 ? 0 : matches[i - 1].end;
-                        var nextStart = i === matches.length - 1 ? line.length : matches[i + 1].start;
+                function calcStats(list) {
+                    var totalCents = 0;
+                    var recognizedCount = 0;
+                    var unrecognizedCount = 0;
 
-                        var beforeRaw = line.slice(prevEnd, curr.start)
-                            .replace(/^[+＋,，;；\s]+|[+＋,，;；\s]+$/g, '');
-                        var afterRaw = line.slice(curr.end, nextStart)
-                            .replace(/^[+＋,，;；\s]+|[+＋,，;；\s]+$/g, '');
-
-                        var name = '';
-                        if (afterRaw) {
-                            // 如 "铁路高个子24元2包精白沙" -> 保留完整描述
-                            if (i === 0 && beforeRaw) {
-                                name = beforeRaw + ' ' + afterRaw;
-                            } else {
-                                name = afterRaw;
-                            }
-                        } else if (beforeRaw) {
-                            name = beforeRaw;
+                    for (var i = 0; i < list.length; i++) {
+                        if (list[i].recognized) {
+                            recognizedCount++;
+                            totalCents += list[i].cents;
                         } else {
-                            name = curr.isNegative
-                                ? ('扣除项 ' + (extracted.length + 1))
-                                : ('消费项 ' + (extracted.length + 1));
+                            unrecognizedCount++;
                         }
-
-                        extracted.push({
-                            name: name.trim(),
-                            cents: curr.cents,
-                            isNegative: curr.isNegative
-                        });
-                    }
-                }
-
-                return extracted;
-            }
-
-            /**
-             * 计算汇总统计与每一步的累加表达式
-             */
-            function calculateStats(list) {
-                var posCents = 0;
-                var negCents = 0;
-                var runningCents = 0;
-                var rows = [];
-
-                for (var i = 0; i < list.length; i++) {
-                    var item = list[i];
-                    var prevCents = runningCents;
-                    runningCents += item.cents;
-
-                    if (item.cents >= 0) {
-                        posCents += item.cents;
-                    } else {
-                        negCents += item.cents;
                     }
 
-                    var stepText = '';
-                    if (i === 0) {
-                        stepText = formatNum(runningCents);
-                    } else if (item.cents >= 0) {
-                        stepText = formatNum(prevCents) + ' + ' + formatNum(item.cents) + ' = ' + formatNum(runningCents);
-                    } else {
-                        stepText = formatNum(prevCents) + ' - ' + formatNum(Math.abs(item.cents)) + ' = ' + formatNum(runningCents);
-                    }
-
-                    rows.push({
-                        index: i + 1,
-                        name: item.name,
-                        cents: item.cents,
-                        runningCents: runningCents,
-                        stepText: stepText,
-                        isNegative: item.isNegative
-                    });
+                    return {
+                        totalCount: list.length,
+                        recognizedCount: recognizedCount,
+                        unrecognizedCount: unrecognizedCount,
+                        totalCents: totalCents
+                    };
                 }
 
-                return {
-                    count: list.length,
-                    posCents: posCents,
-                    negCents: negCents,
-                    totalCents: runningCents,
-                    rows: rows
-                };
-            }
-
-            // ================= 表格渲染 =================
-            function renderTable() {
-                if (items.length === 0) {
-                    resultCard.innerHTML = '<div class="empty-state">还没有内容，请先在上方输入。</div>';
-                    return;
-                }
-
-                var stats = calculateStats(items);
-                var negDisplay = stats.negCents === 0 ? '￥0' : '-￥' + formatNum(Math.abs(stats.negCents));
-                var totalDisplay = (stats.totalCents < 0 ? '-￥' : '￥') + formatNum(Math.abs(stats.totalCents));
-
-                var html = [];
-                html.push(
-                    '<div class="summary-grid">' +
-                        '<div class="summary-item">' +
-                            '<div class="summary-label">识别笔数</div>' +
-                            '<div class="summary-value">' + stats.count + ' 笔</div>' +
-                        '</div>' +
-                        '<div class="summary-item">' +
-                            '<div class="summary-label">正项合计</div>' +
-                            '<div class="summary-value text-green">￥' + formatNum(stats.posCents) + '</div>' +
-                        '</div>' +
-                        '<div class="summary-item">' +
-                            '<div class="summary-label">扣除合计</div>' +
-                            '<div class="summary-value text-red">' + negDisplay + '</div>' +
-                        '</div>' +
-                        '<div class="summary-item">' +
-                            '<div class="summary-label">最终总计</div>' +
-                            '<div class="summary-value text-blue">' + totalDisplay + '</div>' +
-                        '</div>' +
-                    '</div>'
-                );
-
-                html.push(
-                    '<div class="table-scroll">' +
-                        '<table class="detail-table">' +
-                            '<thead>' +
-                                '<tr>' +
-                                    '<th class="col-index">序号</th>' +
-                                    '<th>项目名称（点击可修改）</th>' +
-                                    '<th class="col-amount">金额</th>' +
-                                    '<th class="col-step">累加步骤</th>' +
-                                '</tr>' +
-                            '</thead>' +
-                            '<tbody>'
-                );
-
-                for (var i = 0; i < stats.rows.length; i++) {
-                    var r = stats.rows[i];
-                    var trCls = r.isNegative ? ' class="is-neg"' : '';
-                    var amtCls = r.isNegative ? ' text-red' : '';
-                    var amtText = (r.isNegative ? '-' : '') + '￥' + formatNum(Math.abs(r.cents));
-                    var badge = r.isNegative ? '<span class="badge-neg">扣除</span>' : '';
-
-                    html.push(
-                        '<tr' + trCls + '>' +
-                            '<td class="col-index">' + r.index + '</td>' +
-                            '<td><div class="name-wrap">' + badge +
-                                '<input type="text" class="name-editor" data-idx="' + i + '" value="' + escapeHtml(r.name) + '">' +
-                            '</div></td>' +
-                            '<td class="col-amount' + amtCls + '">' + amtText + '</td>' +
-                            '<td class="col-step">' + r.stepText + '</td>' +
-                        '</tr>'
-                    );
-                }
-
-                html.push('</tbody></table></div>');
-                resultCard.innerHTML = html.join('');
-
-                // 绑定项目名称实时编辑
-                var editors = resultCard.querySelectorAll('.name-editor');
-                for (var j = 0; j < editors.length; j++) {
-                    editors[j].addEventListener('input', function (e) {
-                        var idx = parseInt(e.target.getAttribute('data-idx'), 10);
-                        if (items[idx]) {
-                            items[idx].name = e.target.value;
-                        }
-                    });
-                }
-            }
-
-            // ================= 原生 Canvas 生成高清 PNG 图片 =================
-            function fitText(ctx, text, maxWidth) {
-                if (ctx.measureText(text).width <= maxWidth) return text;
-                var s = text;
-                while (s.length > 0 && ctx.measureText(s + '…').width > maxWidth) {
-                    s = s.slice(0, -1);
-                }
-                return s + '…';
-            }
-
-            function handleGenerateImage() {
-                if (items.length === 0) {
-                    var autoParsed = parseText(inputText.value);
-                    if (autoParsed.length > 0) {
-                        items = autoParsed;
-                        renderTable();
-                    } else {
-                        showToast('请先输入消费记录并点击“生成表格”');
+                function renderResult() {
+                    if (records.length === 0) {
+                        resultArea.innerHTML = '<div class="empty-card">还没有内容，请先在上方输入。</div>';
                         return;
                     }
-                }
 
-                var stats = calculateStats(items);
-                var dpr = Math.min(window.devicePixelRatio || 2, 2);
-                var width = 800;
-                var padX = 28;
-                var titleH = 70;
-                var headerH = 44;
-                var rowH = 42;
-                var footerH = 76;
-                var totalH = titleH + headerH + stats.rows.length * rowH + footerH + 20;
+                    var stats = calcStats(records);
+                    var heroValue = (stats.totalCents < 0 ? '-¥' : '¥') + formatFixed2(Math.abs(stats.totalCents));
+                    var footerValue = (stats.totalCents < 0 ? '-¥' : '¥') + formatFixed2(Math.abs(stats.totalCents));
 
-                var canvas = document.createElement('canvas');
-                canvas.width = width * dpr;
-                canvas.height = totalH * dpr;
+                    var html = [];
 
-                var ctx = canvas.getContext('2d');
-                ctx.scale(dpr, dpr);
+                    html.push(
+                        '<div class="total-hero">' +
+                            '<div class="total-hero-label">总金额（元）</div>' +
+                            '<div class="total-hero-value">' + heroValue + '</div>' +
+                        '</div>'
+                    );
 
-                // 背景
-                ctx.fillStyle = '#ffffff';
-                ctx.fillRect(0, 0, width, totalH);
+                    html.push(
+                        '<div class="stats-grid">' +
+                            '<div class="stat-card">' +
+                                '<div class="stat-label">条目数</div>' +
+                                '<div class="stat-value">' + stats.totalCount + '</div>' +
+                            '</div>' +
+                            '<div class="stat-card">' +
+                                '<div class="stat-label">未识别（不计入合计）</div>' +
+                                '<div class="stat-value">' + stats.unrecognizedCount + '</div>' +
+                            '</div>' +
+                        '</div>'
+                    );
 
-                // 标题
-                ctx.fillStyle = '#111827';
-                ctx.font = 'bold 24px -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif';
-                ctx.textAlign = 'left';
-                ctx.textBaseline = 'middle';
-                ctx.fillText('金额提取 · 自动生成表格', padX, 36);
+                    html.push(
+                        '<div class="table-card">' +
+                            '<table class="detail-table">' +
+                                '<thead>' +
+                                    '<tr>' +
+                                        '<th class="col-idx">#</th>' +
+                                        '<th class="col-item">项目</th>' +
+                                        '<th class="col-amt">金额</th>' +
+                                    '</tr>' +
+                                '</thead>' +
+                                '<tbody>'
+                    );
 
-                ctx.fillStyle = '#6b7280';
-                ctx.font = '14px -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif';
-                ctx.textAlign = 'right';
-                ctx.fillText('共 ' + stats.count + ' 笔', width - padX, 36);
-
-                // 列坐标
-                var left = padX;
-                var right = width - padX;
-                var tableW = right - left;
-                var colIdxX = left + 32;
-                var colNameX = left + 72;
-                var colAmtRight = right - 210;
-                var colStepRight = right - 14;
-
-                var y = titleH;
-
-                // 表头
-                ctx.fillStyle = '#f3f4f6';
-                ctx.fillRect(left, y, tableW, headerH);
-
-                ctx.fillStyle = '#374151';
-                ctx.font = 'bold 14px -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif';
-                ctx.textAlign = 'center';
-                ctx.fillText('序号', colIdxX, y + headerH / 2);
-
-                ctx.textAlign = 'left';
-                ctx.fillText('项目名称', colNameX, y + headerH / 2);
-
-                ctx.textAlign = 'right';
-                ctx.fillText('金额', colAmtRight, y + headerH / 2);
-                ctx.fillText('累加步骤', colStepRight, y + headerH / 2);
-
-                // 外边框
-                ctx.strokeStyle = '#e5e7eb';
-                ctx.lineWidth = 1;
-                ctx.strokeRect(left, y, tableW, headerH + stats.rows.length * rowH);
-
-                y += headerH;
-
-                // 数据行
-                var maxNameW = colAmtRight - colNameX - 96;
-                for (var i = 0; i < stats.rows.length; i++) {
-                    var r = stats.rows[i];
-
-                    if (r.isNegative) {
-                        ctx.fillStyle = '#fef2f2';
-                        ctx.fillRect(left + 1, y, tableW - 2, rowH);
-                    } else if (i % 2 === 1) {
-                        ctx.fillStyle = '#f9fafb';
-                        ctx.fillRect(left + 1, y, tableW - 2, rowH);
+                    for (var i = 0; i < records.length; i++) {
+                        var r = records[i];
+                        if (!r.recognized) {
+                            html.push(
+                                '<tr class="row-unrecognized">' +
+                                    '<td class="col-idx">' + (i + 1) + '</td>' +
+                                    '<td class="col-item">' + escapeHtml(r.item) + '</td>' +
+                                    '<td class="col-amt amt-unrec">未识别</td>' +
+                                '</tr>'
+                            );
+                        } else {
+                            var amtText = formatSignedFixed2(r.cents);
+                            html.push(
+                                '<tr>' +
+                                    '<td class="col-idx">' + (i + 1) + '</td>' +
+                                    '<td class="col-item">' + escapeHtml(r.item) + '</td>' +
+                                    '<td class="col-amt">' + amtText + '</td>' +
+                                '</tr>'
+                            );
+                        }
                     }
 
+                    html.push(
+                                '</tbody>' +
+                            '</table>' +
+                            '<div class="table-footer">' +
+                                '<span class="footer-label">合计（共 ' + stats.totalCount + ' 条，已识别 ' + stats.recognizedCount + ' 条）</span>' +
+                                '<span class="footer-total">' + footerValue + '</span>' +
+                            '</div>' +
+                        '</div>'
+                    );
+
+                    resultArea.innerHTML = html.join('');
+                }
+
+                function roundRect(ctx, x, y, w, h, r) {
+                    ctx.beginPath();
+                    ctx.moveTo(x + r, y);
+                    ctx.arcTo(x + w, y, x + w, y + h, r);
+                    ctx.arcTo(x + w, y + h, x, y + h, r);
+                    ctx.arcTo(x, y + h, x, y, r);
+                    ctx.arcTo(x, y, x + w, y, r);
+                    ctx.closePath();
+                }
+
+                function fitText(ctx, text, maxWidth) {
+                    if (ctx.measureText(text).width <= maxWidth) return text;
+                    var s = text;
+                    while (s.length > 0 && ctx.measureText(s + '…').width > maxWidth) {
+                        s = s.slice(0, -1);
+                    }
+                    return s + '…';
+                }
+
+                function handleGenerateImage() {
+                    if (records.length === 0) {
+                        var parsed = parseText(inputText.value);
+                        if (parsed.length > 0) {
+                            records = parsed;
+                            renderResult();
+                        } else {
+                            showToast('请先输入消费记录');
+                            return;
+                        }
+                    }
+
+                    var stats = calcStats(records);
+                    var dpr = Math.min(window.devicePixelRatio || 2, 2);
+                    var W = 540;
+                    var pad = 20;
+                    var innerW = W - pad * 2;
+                    var heroH = 92;
+                    var statH = 74;
+                    var headerH = 42;
+                    var rowH = 44;
+                    var footerH = 50;
+                    var tableH = headerH + records.length * rowH + footerH;
+                    var H = pad + 36 + heroH + 12 + statH + 12 + tableH + pad;
+
+                    var canvas = document.createElement('canvas');
+                    canvas.width = W * dpr;
+                    canvas.height = H * dpr;
+
+                    var ctx = canvas.getContext('2d');
+                    ctx.scale(dpr, dpr);
+
+                    ctx.fillStyle = '#f5f7fa';
+                    ctx.fillRect(0, 0, W, H);
+
+                    var y = pad;
+                    ctx.fillStyle = '#111827';
+                    ctx.font = 'bold 20px -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif';
+                    ctx.textAlign = 'left';
+                    ctx.textBaseline = 'middle';
+                    ctx.fillText('金额提取 · 自动生成表格', pad, y + 12);
+                    y += 36;
+
+                    var grad = ctx.createLinearGradient(pad, y, pad + innerW, y + heroH);
+                    grad.addColorStop(0, '#4f8ef7');
+                    grad.addColorStop(1, '#6aa5ff');
+                    roundRect(ctx, pad, y, innerW, heroH, 16);
+                    ctx.fillStyle = grad;
+                    ctx.fill();
+
+                    ctx.fillStyle = 'rgba(255,255,255,0.92)';
+                    ctx.font = '500 13px -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif';
+                    ctx.fillText('总金额（元）', pad + 20, y + 28);
+
+                    var heroStr = (stats.totalCents < 0 ? '-¥' : '¥') + formatFixed2(Math.abs(stats.totalCents));
+                    ctx.fillStyle = '#ffffff';
+                    ctx.font = 'bold 34px -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif';
+                    ctx.fillText(heroStr, pad + 20, y + 64);
+
+                    y += heroH + 12;
+
+                    var gap = 12;
+                    var cardW = (innerW - gap) / 2;
+
+                    roundRect(ctx, pad, y, cardW, statH, 14);
+                    ctx.fillStyle = '#ffffff';
+                    ctx.fill();
+                    ctx.fillStyle = '#6b7280';
+                    ctx.font = '12px -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif';
+                    ctx.fillText('条目数', pad + 16, y + 24);
+                    ctx.fillStyle = '#111827';
+                    ctx.font = 'bold 22px -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif';
+                    ctx.fillText(String(stats.totalCount), pad + 16, y + 52);
+
+                    roundRect(ctx, pad + cardW + gap, y, cardW, statH, 14);
+                    ctx.fillStyle = '#ffffff';
+                    ctx.fill();
+                    ctx.fillStyle = '#6b7280';
+                    ctx.font = '12px -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif';
+                    ctx.fillText('未识别（不计入合计）', pad + cardW + gap + 16, y + 24);
+                    ctx.fillStyle = '#111827';
+                    ctx.font = 'bold 22px -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif';
+                    ctx.fillText(String(stats.unrecognizedCount), pad + cardW + gap + 16, y + 52);
+
+                    y += statH + 12;
+
+                    ctx.save();
+                    roundRect(ctx, pad, y, innerW, tableH, 16);
+                    ctx.fillStyle = '#ffffff';
+                    ctx.fill();
+                    ctx.clip();
+
+                    ctx.fillStyle = '#f8fafc';
+                    ctx.fillRect(pad, y, innerW, headerH);
+
+                    var colIdxCenter = pad + 26;
+                    var colItemX = pad + 56;
+                    var colAmtRight = pad + innerW - 16;
+
+                    ctx.fillStyle = '#374151';
+                    ctx.font = 'bold 12px -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif';
+                    ctx.textAlign = 'center';
+                    ctx.fillText('#', colIdxCenter, y + headerH / 2);
+                    ctx.textAlign = 'left';
+                    ctx.fillText('项目', colItemX, y + headerH / 2);
+                    ctx.textAlign = 'right';
+                    ctx.fillText('金额', colAmtRight, y + headerH / 2);
+
+                    y += headerH;
+
+                    for (var i = 0; i < records.length; i++) {
+                        var r = records[i];
+                        var midY = y + rowH / 2;
+
+                        ctx.fillStyle = !r.recognized ? '#fef2f2' : '#ffffff';
+                        ctx.fillRect(pad, y, innerW, rowH);
+
+                        ctx.strokeStyle = '#f3f4f6';
+                        ctx.lineWidth = 1;
+                        ctx.beginPath();
+                        ctx.moveTo(pad, y);
+                        ctx.lineTo(pad + innerW, y);
+                        ctx.stroke();
+
+                        ctx.font = '12px -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif';
+                        ctx.fillStyle = !r.recognized ? '#dc2626' : '#9ca3af';
+                        ctx.textAlign = 'center';
+                        ctx.fillText(String(i + 1), colIdxCenter, midY);
+
+                        ctx.font = '14px -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif';
+                        ctx.fillStyle = !r.recognized ? '#dc2626' : '#111827';
+                        ctx.textAlign = 'left';
+                        ctx.fillText(fitText(ctx, r.item, colAmtRight - colItemX - 88), colItemX, midY);
+
+                        ctx.textAlign = 'right';
+                        if (!r.recognized) {
+                            ctx.fillStyle = '#dc2626';
+                            ctx.font = 'bold 12px -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif';
+                            ctx.fillText('未识别', colAmtRight, midY);
+                        } else {
+                            ctx.fillStyle = '#111827';
+                            ctx.font = 'bold 14px -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif';
+                            ctx.fillText(formatSignedFixed2(r.cents), colAmtRight, midY);
+                        }
+
+                        y += rowH;
+                    }
+
+                    ctx.fillStyle = '#f8fafc';
+                    ctx.fillRect(pad, y, innerW, footerH);
                     ctx.strokeStyle = '#e5e7eb';
                     ctx.beginPath();
-                    ctx.moveTo(left, y);
-                    ctx.lineTo(right, y);
+                    ctx.moveTo(pad, y);
+                    ctx.lineTo(pad + innerW, y);
                     ctx.stroke();
 
-                    var midY = y + rowH / 2;
-
-                    // 序号
-                    ctx.font = '13px -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif';
-                    ctx.fillStyle = '#6b7280';
-                    ctx.textAlign = 'center';
-                    ctx.fillText(String(r.index), colIdxX, midY);
-
-                    // 项目名称
-                    ctx.font = '14px -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif';
-                    ctx.fillStyle = r.isNegative ? '#dc2626' : '#111827';
                     ctx.textAlign = 'left';
-                    var label = (r.isNegative ? '[扣除] ' : '') + r.name;
-                    ctx.fillText(fitText(ctx, label, maxNameW), colNameX, midY);
+                    ctx.fillStyle = '#111827';
+                    ctx.font = 'bold 13px -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif';
+                    ctx.fillText('合计（共 ' + stats.totalCount + ' 条，已识别 ' + stats.recognizedCount + ' 条）', pad + 14, y + footerH / 2);
 
-                    // 金额
-                    ctx.font = 'bold 14px -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif';
-                    ctx.fillStyle = r.isNegative ? '#dc2626' : '#111827';
                     ctx.textAlign = 'right';
-                    ctx.fillText((r.isNegative ? '-' : '') + '￥' + formatNum(Math.abs(r.cents)), colAmtRight, midY);
+                    ctx.fillStyle = '#4f8ef7';
+                    ctx.font = 'bold 16px -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif';
+                    ctx.fillText((stats.totalCents < 0 ? '-¥' : '¥') + formatFixed2(Math.abs(stats.totalCents)), colAmtRight, y + footerH / 2);
 
-                    // 累加步骤
-                    ctx.font = '13px -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif';
-                    ctx.fillStyle = '#4b5563';
-                    ctx.fillText(r.stepText, colStepRight, midY);
+                    ctx.restore();
 
-                    y += rowH;
-                }
-
-                // 底部汇总栏
-                var sumY = y + 14;
-                ctx.fillStyle = '#f8fafc';
-                ctx.fillRect(left, sumY, tableW, 52);
-                ctx.strokeStyle = '#d1d5db';
-                ctx.strokeRect(left, sumY, tableW, 52);
-
-                var negStr = stats.negCents === 0 ? '￥0' : '-￥' + formatNum(Math.abs(stats.negCents));
-                var totalStr = (stats.totalCents < 0 ? '-￥' : '￥') + formatNum(Math.abs(stats.totalCents));
-
-                ctx.textAlign = 'left';
-                ctx.font = '14px -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif';
-                ctx.fillStyle = '#374151';
-                ctx.fillText('正项：￥' + formatNum(stats.posCents) + '   |   扣除：' + negStr, left + 16, sumY + 26);
-
-                ctx.textAlign = 'right';
-                ctx.font = 'bold 18px -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif';
-                ctx.fillStyle = '#3b82f6';
-                ctx.fillText('最终总计：' + totalStr, right - 16, sumY + 26);
-
-                try {
-                    lastDataUrl = canvas.toDataURL('image/png');
-                    previewImage.src = lastDataUrl;
-                    imageModal.classList.add('active');
-                    showToast('已生成高清表格图片');
-                } catch (err) {
-                    showToast('生成图片失败，请重试');
-                }
-            }
-
-            // ================= 按钮事件绑定 =================
-            btnGenerate.addEventListener('click', function () {
-                try {
-                    items = parseText(inputText.value);
-                    renderTable();
-                    if (items.length === 0) {
-                        showToast('未识别到有效金额，请检查输入格式');
-                    } else {
-                        var stats = calculateStats(items);
-                        var totalStr = (stats.totalCents < 0 ? '-￥' : '￥') + formatNum(Math.abs(stats.totalCents));
-                        showToast('已提取 ' + stats.count + ' 笔，总计 ' + totalStr);
+                    try {
+                        lastDataUrl = canvas.toDataURL('image/png');
+                        previewImage.src = lastDataUrl;
+                        imageModal.classList.add('active');
+                        showToast('已生成高清表格图片');
+                    } catch (err) {
+                        showToast('生成图片失败，请重试');
                     }
-                } catch (err) {
-                    showToast('解析出错，请检查输入内容');
                 }
-            });
 
-            btnImage.addEventListener('click', handleGenerateImage);
+                btnGenerate.addEventListener('click', function () {
+                    try {
+                        records = parseText(inputText.value);
+                        renderResult();
+                        if (records.length === 0) {
+                            showToast('请先输入消费记录');
+                        } else {
+                            var stats = calcStats(records);
+                            showToast('共 ' + stats.totalCount + ' 条，已识别 ' + stats.recognizedCount + ' 条');
+                        }
+                    } catch (err) {
+                        showToast('解析出错，请检查输入内容');
+                    }
+                });
 
-            btnClear.addEventListener('click', function () {
-                inputText.value = '';
-                items = [];
-                renderTable();
-                inputText.focus();
-                showToast('已清空');
-            });
+                btnImage.addEventListener('click', function () {
+                    try {
+                        handleGenerateImage();
+                    } catch (err) {
+                        showToast('生成图片出错');
+                    }
+                });
 
-            function closeModal() {
-                imageModal.classList.remove('active');
+                btnClear.addEventListener('click', function () {
+                    inputText.value = '';
+                    records = [];
+                    renderResult();
+                    inputText.focus();
+                    showToast('已清空');
+                });
+
+                function closeModal() {
+                    imageModal.classList.remove('active');
+                }
+
+                btnModalClose.addEventListener('click', closeModal);
+                btnModalCancel.addEventListener('click', closeModal);
+                imageModal.addEventListener('click', function (e) {
+                    if (e.target === imageModal) closeModal();
+                });
+
+                btnDownload.addEventListener('click', function () {
+                    if (!lastDataUrl) return;
+                    var a = document.createElement('a');
+                    a.href = lastDataUrl;
+                    a.download = '金额提取汇总表格.png';
+                    document.body.appendChild(a);
+                    a.click();
+                    document.body.removeChild(a);
+                    showToast('已开始下载图片');
+                });
+            } catch (globalErr) {
+                console.error('初始化异常:', globalErr);
             }
-
-            btnModalClose.addEventListener('click', closeModal);
-            btnModalCancel.addEventListener('click', closeModal);
-            imageModal.addEventListener('click', function (e) {
-                if (e.target === imageModal) closeModal();
-            });
-
-            btnDownload.addEventListener('click', function () {
-                if (!lastDataUrl) return;
-                var a = document.createElement('a');
-                a.href = lastDataUrl;
-                a.download = '金额提取汇总表格.png';
-                document.body.appendChild(a);
-                a.click();
-                document.body.removeChild(a);
-                showToast('已开始下载图片');
-            });
-        })();
+        });
     </script>
 </body>
 </html>
