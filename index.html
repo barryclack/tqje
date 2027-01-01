@@ -1,544 +1,923 @@
+```html
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>金额提取 · 自动生成表格</title>
-<style>
-  *{box-sizing:border-box}
-  body{
-    margin:0;padding:24px 16px 60px;background:#f5f6f8;color:#1f2937;
-    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
-  }
-  .wrap{max-width:840px;margin:0 auto}
-  h1{font-size:22px;margin:0 0 16px}
-  code{background:#eef0f3;padding:1px 6px;border-radius:4px;font-size:12px}
-  textarea{
-    width:100%;height:230px;padding:14px;border-radius:12px;border:1px solid #dfe3e8;
-    font-size:15px;line-height:1.75;resize:vertical;font-family:inherit;background:#fff;
-    outline:none;transition:.15s;
-  }
-  textarea:focus{border-color:#4f8cff;box-shadow:0 0 0 3px rgba(79,140,255,.15)}
-  textarea::placeholder{color:#b6bcc6}
-  .btns{display:flex;gap:10px;flex-wrap:wrap;margin:14px 0 22px}
-  button{
-    padding:10px 18px;border-radius:10px;border:1px solid #dfe3e8;background:#fff;
-    font-size:14px;cursor:pointer;font-family:inherit;color:#374151;transition:.15s;
-  }
-  button:hover{background:#f0f2f5}
-  button.primary{background:#4f8cff;border-color:#4f8cff;color:#fff;font-weight:600}
-  button.primary:hover{background:#3b7bf0}
-  button.green{background:#10b981;border-color:#10b981;color:#fff;font-weight:600}
-  button.green:hover{background:#0ea372}
-  .empty{color:#9ca3af;font-size:14px;text-align:center;padding:40px 0;background:#fff;border-radius:12px;border:1px dashed #dfe3e8}
-  .stats{display:grid;grid-template-columns:1.4fr 1fr 1fr;gap:12px;margin-bottom:16px}
-  .stat{background:#fff;border-radius:12px;padding:14px 16px;border:1px solid #eef0f3}
-  .stat span{display:block;font-size:12px;color:#6b7280;margin-bottom:6px}
-  .stat strong{font-size:20px;font-weight:700}
-  .stat.main{background:linear-gradient(135deg,#4f8cff,#6ea8ff);border:none;color:#fff}
-  .stat.main span{color:rgba(255,255,255,.85)}
-  .stat.main strong{font-size:26px}
-  .table-box{background:#fff;border-radius:12px;border:1px solid #eef0f3;overflow:auto}
-  table{width:100%;border-collapse:collapse;font-size:14px;min-width:420px}
-  th,td{padding:11px 14px;text-align:left;border-bottom:1px solid #f1f3f5}
-  thead th{background:#fafbfc;font-weight:600;color:#4b5563;font-size:13px;white-space:nowrap}
-  td.idx{color:#9ca3af;width:48px}
-  td.raw{color:#6b7280}
-  td.num,th.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
-  tbody tr:hover{background:#fafbfc}
-  tbody tr.bad{background:#fff8f8}
-  tbody tr.bad td{color:#ef4444}
-  tfoot td{font-weight:700;background:#fafbfc;border-bottom:none;border-top:2px solid #eef0f3}
-  tfoot td.num{color:#4f8cff;font-size:16px}
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>金额提取 · 自动生成表格</title>
+    <style>
+        /* 全局重置与极简移动端设计变量 */
+        :root {
+            --bg: #f5f7fa;
+            --card: #ffffff;
+            --text: #1e293b;
+            --muted: #8b949e;
+            --border: #e5e7eb;
+            --blue: #4385f5;
+            --blue-hover: #3374e4;
+            --green: #0eb472;
+            --green-hover: #0b9d63;
+            --danger: #dc2626;
+            --danger-bg: #fef2f2;
+        }
 
-  /* ===== 图片预览区（弹窗被拦截时兜底显示） ===== */
-  .image-section{margin-top:22px;display:none}
-  .image-section.show{display:block}
-  .img-tip{
-    background:#eef6ff;color:#2563eb;font-size:13px;padding:11px 14px;
-    border-radius:10px;margin-bottom:12px;line-height:1.7;
-  }
-  .img-tip b{color:#1d4ed8}
-  .img-box{
-    background:#fff;border-radius:12px;overflow:hidden;border:1px solid #eef0f3;
-    box-shadow:0 4px 18px rgba(15,23,42,.06);
-  }
-  .img-box img{
-    display:block;width:100%;height:auto;max-width:750px;
-    -webkit-touch-callout:default;
-    user-select:none;
-  }
-  .img-actions{display:flex;gap:10px;margin-top:12px;flex-wrap:wrap}
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
 
-  @media(max-width:520px){
-    .stats{grid-template-columns:1fr 1fr}
-    .stat.main{grid-column:1 / -1}
-  }
-</style>
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+            background-color: var(--bg);
+            color: var(--text);
+            line-height: 1.5;
+            padding: 24px 16px 60px;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        .container {
+            max-width: 720px;
+            margin: 0 auto;
+        }
+
+        /* 顶部左对齐标题 */
+        h1.page-title {
+            font-size: 22px;
+            font-weight: 700;
+            color: #1f2328;
+            text-align: left;
+            margin-bottom: 16px;
+            letter-spacing: -0.01em;
+        }
+
+        /* 多行输入框 */
+        textarea#inputText {
+            width: 100%;
+            height: 220px;
+            min-height: 140px;
+            background-color: var(--card);
+            border: 1px solid #dcdfe6;
+            border-radius: 12px;
+            padding: 14px 16px;
+            font-size: 15px;
+            line-height: 1.6;
+            color: var(--text);
+            font-family: inherit;
+            resize: vertical;
+            outline: none;
+            transition: border-color 0.2s, box-shadow 0.2s;
+            display: block;
+        }
+
+        textarea#inputText::placeholder {
+            color: #a8b0b9;
+        }
+
+        textarea#inputText:focus {
+            border-color: var(--blue);
+            box-shadow: 0 0 0 3px rgba(67, 133, 245, 0.14);
+        }
+
+        /* 操作按钮行：左对齐横向排列，间距 12px */
+        .btn-row {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: flex-start;
+            gap: 12px;
+            margin-top: 16px;
+            margin-bottom: 18px;
+        }
+
+        button.action-btn {
+            appearance: none;
+            border: none;
+            border-radius: 10px;
+            padding: 11px 22px;
+            font-size: 14px;
+            font-weight: 600;
+            font-family: inherit;
+            cursor: pointer;
+            transition: transform 0.1s, background-color 0.2s, box-shadow 0.2s;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            white-space: nowrap;
+        }
+
+        button.action-btn:active {
+            transform: scale(0.97);
+        }
+
+        .btn-blue {
+            background-color: var(--blue);
+            color: #ffffff;
+            box-shadow: 0 2px 6px rgba(67, 133, 245, 0.22);
+        }
+
+        .btn-blue:hover {
+            background-color: var(--blue-hover);
+        }
+
+        .btn-green {
+            background-color: var(--green);
+            color: #ffffff;
+            box-shadow: 0 2px 6px rgba(14, 180, 114, 0.22);
+        }
+
+        .btn-green:hover {
+            background-color: var(--green-hover);
+        }
+
+        .btn-white {
+            background-color: #ffffff;
+            color: #374151;
+            border: 1px solid #d1d5db;
+        }
+
+        .btn-white:hover {
+            background-color: #f9fafb;
+            border-color: #cbd5e1;
+        }
+
+        /* 结果展示卡片 */
+        .result-card {
+            background-color: var(--card);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            overflow: hidden;
+            box-shadow: 0 1px 3px rgba(15, 23, 42, 0.03);
+        }
+
+        /* 初始空状态 */
+        .empty-state {
+            padding: 46px 16px;
+            text-align: center;
+            color: var(--muted);
+            font-size: 14px;
+        }
+
+        /* 汇总栏 */
+        .summary-bar {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            padding: 14px 16px;
+            background-color: #fafbfc;
+            border-bottom: 1px solid var(--border);
+            font-size: 13px;
+            color: #475569;
+        }
+
+        .summary-items {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 12px;
+            align-items: center;
+        }
+
+        .summary-items strong {
+            color: #1e293b;
+            font-weight: 700;
+        }
+
+        .summary-final {
+            font-size: 15px;
+            font-weight: 700;
+            color: var(--blue);
+        }
+
+        .text-red {
+            color: var(--danger) !important;
+        }
+
+        .text-green {
+            color: var(--green) !important;
+        }
+
+        /* 表格容器（支持手机端横向顺畅滚动） */
+        .table-wrap {
+            width: 100%;
+            overflow-x: auto;
+            -webkit-overflow-scrolling: touch;
+        }
+
+        table.bill-table {
+            width: 100%;
+            border-collapse: collapse;
+            min-width: 440px;
+            font-size: 14px;
+        }
+
+        table.bill-table th {
+            background-color: #f8fafc;
+            color: #64748b;
+            font-size: 12px;
+            font-weight: 600;
+            padding: 11px 12px;
+            text-align: left;
+            border-bottom: 1px solid var(--border);
+            white-space: nowrap;
+        }
+
+        table.bill-table td {
+            padding: 10px 12px;
+            border-bottom: 1px solid #f1f5f9;
+            vertical-align: middle;
+        }
+
+        table.bill-table tr:last-child td {
+            border-bottom: none;
+        }
+
+        table.bill-table tr.row-neg {
+            background-color: var(--danger-bg);
+        }
+
+        .col-idx {
+            width: 52px;
+            text-align: center !important;
+            color: #94a3b8;
+            font-size: 13px;
+        }
+
+        .col-amt {
+            width: 96px;
+            text-align: right !important;
+            font-weight: 700;
+            white-space: nowrap;
+        }
+
+        .col-acc {
+            width: 110px;
+            text-align: right !important;
+            font-weight: 600;
+            white-space: nowrap;
+            color: #334155;
+        }
+
+        .name-cell {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .neg-tag {
+            display: inline-block;
+            background-color: #fee2e2;
+            color: var(--danger);
+            font-size: 11px;
+            font-weight: 600;
+            padding: 1px 6px;
+            border-radius: 5px;
+            flex-shrink: 0;
+        }
+
+        .name-input {
+            width: 100%;
+            border: 1px solid transparent;
+            background: transparent;
+            border-radius: 6px;
+            padding: 4px 6px;
+            font-size: 14px;
+            color: var(--text);
+            font-family: inherit;
+            outline: none;
+            transition: border-color 0.15s, background-color 0.15s;
+        }
+
+        .name-input:hover {
+            border-color: #cbd5e1;
+            background-color: #ffffff;
+        }
+
+        .name-input:focus {
+            border-color: var(--blue);
+            background-color: #ffffff;
+        }
+
+        /* 图片预览弹窗 */
+        .modal-backdrop {
+            position: fixed;
+            inset: 0;
+            background: rgba(15, 23, 42, 0.55);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            padding: 16px;
+            z-index: 1000;
+        }
+
+        .modal-backdrop.open {
+            display: flex;
+        }
+
+        .modal-box {
+            background: #ffffff;
+            border-radius: 14px;
+            width: 100%;
+            max-width: 560px;
+            max-height: 90vh;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.2);
+        }
+
+        .modal-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 14px 18px;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .modal-header h3 {
+            font-size: 15px;
+            font-weight: 700;
+            color: #1e293b;
+        }
+
+        .modal-close {
+            background: transparent;
+            border: none;
+            font-size: 22px;
+            line-height: 1;
+            color: #64748b;
+            cursor: pointer;
+            padding: 2px 6px;
+        }
+
+        .modal-body {
+            padding: 16px;
+            overflow-y: auto;
+            background: #f8fafc;
+            text-align: center;
+        }
+
+        .modal-body img {
+            max-width: 100%;
+            height: auto;
+            border-radius: 8px;
+            box-shadow: 0 4px 14px rgba(15, 23, 42, 0.1);
+            background: #ffffff;
+        }
+
+        .modal-footer {
+            display: flex;
+            justify-content: flex-end;
+            gap: 10px;
+            padding: 12px 18px;
+            border-top: 1px solid var(--border);
+            background: #ffffff;
+        }
+
+        /* 轻提示 Toast */
+        #toast {
+            position: fixed;
+            top: 20px;
+            left: 50%;
+            transform: translateX(-50%) translateY(-16px);
+            background: rgba(30, 41, 59, 0.94);
+            color: #ffffff;
+            padding: 10px 20px;
+            border-radius: 999px;
+            font-size: 13px;
+            font-weight: 500;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.25s, transform 0.25s;
+            z-index: 1200;
+            white-space: nowrap;
+            box-shadow: 0 6px 18px rgba(15, 23, 42, 0.18);
+        }
+
+        #toast.show {
+            opacity: 1;
+            transform: translateX(-50%) translateY(0);
+        }
+    </style>
 </head>
 <body>
-<div class="wrap">
-  <h1>金额提取 · 自动生成表格</h1>
+    <main class="container">
+        <!-- 顶部左对齐标题 -->
+        <h1 class="page-title">金额提取 · 自动生成表格</h1>
 
-  <!-- 默认值为空（标签中间不留任何空白） -->
-  <textarea id="input" placeholder="请粘贴或输入消费记录，每行一条…"></textarea>
+        <!-- 多行输入框 -->
+        <textarea
+            id="inputText"
+            placeholder="请粘贴或输入消费记录，每行一条..."
+            spellcheck="false"
+        ></textarea>
 
-  <div class="btns">
-    <button class="primary" id="btnGen">生成表格</button>
-    <button class="green" id="btnImg">生成图片</button>
-    <button id="btnClear">清空</button>
-  </div>
-
-  <div id="result"><div class="empty">还没有内容，请先在上方输入。</div></div>
-
-  <!-- 图片预览区：正常会弹出新页面，只有被拦截时才显示这里 -->
-  <div class="image-section" id="imageSection">
-    <div class="img-tip">
-      📱 弹窗被拦截时在这里显示图片。在<b>微信</b>中<b>长按图片</b>即可直接分享。
-    </div>
-    <div class="img-box">
-      <img id="tableImg" alt="金额统计表">
-    </div>
-    <div class="img-actions">
-      <button id="btnImgDownload">下载图片</button>
-      <button id="btnImgAgain">重新生成图片</button>
-    </div>
-  </div>
-</div>
-
-<script>
-(function () {
-  const inputEl   = document.getElementById('input');
-  const resultEl  = document.getElementById('result');
-  const btnGen    = document.getElementById('btnGen');
-  const btnImg    = document.getElementById('btnImg');
-  const btnClear  = document.getElementById('btnClear');
-  const imageSection = document.getElementById('imageSection');
-  const tableImg  = document.getElementById('tableImg');
-  const btnImgDownload = document.getElementById('btnImgDownload');
-  const btnImgAgain    = document.getElementById('btnImgAgain');
-
-  let lastData = [];
-  let lastTotalCents = 0;
-
-  const FONT = '"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif';
-
-  const esc = s => String(s).replace(/[&<>"']/g, c => ({
-    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
-  }[c]));
-
-  // 各种“负号”字符：半角减号、数学减号、全角减号、en dash、em dash、小连字符、中文“一”
-  const NEG_CHARS = '[－−–—﹣一-]';
-
-  // 金额单位：元，以及手写误写成“亓”
-  const UNIT_CHARS = '[元亓]';
-
-  /* ============ 金额精确计算（以“分”为单位，支持负数） ============ */
-
-  function normalizeNegChars(str) {
-    return String(str).replace(/[－−–—﹣一]/g, '-');
-  }
-
-  function toCents(numStr) {
-    let s = normalizeNegChars(String(numStr)).replace(/\s+/g, '');
-
-    let sign = 1;
-    if (s[0] === '-') {
-      sign = -1;
-      s = s.slice(1);
-    }
-
-    const parts = s.split('.');
-    const intPart = parts[0] || '0';
-    let decPart = parts[1] || '';
-    let cents = parseInt(intPart, 10) * 100;
-
-    if (decPart.length >= 2) {
-      cents += parseInt(decPart.slice(0, 2), 10);
-      if (decPart.length > 2 && parseInt(decPart[2], 10) >= 5) cents += 1;
-    } else if (decPart.length === 1) {
-      cents += parseInt(decPart, 10) * 10;
-    }
-
-    return sign * cents;
-  }
-
-  function money(cents) {
-    const sign = cents < 0 ? '-' : '';
-    const abs = Math.abs(cents);
-    const yuan = Math.floor(abs / 100);
-    const fen = abs % 100;
-    return sign + yuan + '.' + String(fen).padStart(2, '0');
-  }
-
-  function moneyWithSymbol(cents) {
-    return cents < 0 ? '-¥' + money(-cents) : '¥' + money(cents);
-  }
-
-  /* ============ 文本解析：金额必须带“元”或“亓” ============ */
-
-  function parseInput(text) {
-    const lines = text.split(/\r?\n/).map(s => s.trim()).filter(Boolean);
-    // 金额前可带负号；金额后必须是“元”或“亓”
-    const re = new RegExp(
-      '(' + NEG_CHARS + '?\\s*\\d+(?:\\.\\d+)?)\\s*' + UNIT_CHARS
-    );
-
-    return lines.map(line => {
-      const m = line.match(re);
-
-      // 没有“元/亓”，视为未识别
-      if (!m) {
-        return { raw: line, desc: line, amountCents: null };
-      }
-
-      const amountCents = toCents(m[1]);
-
-      // 去掉“金额+单位”部分，剩余作为项目名
-      const desc = (line.slice(0, m.index) + ' ' + line.slice(m.index + m[0].length))
-        .replace(/\s+/g, ' ').trim();
-
-      return { raw: line, desc: desc || '—', amountCents };
-    });
-  }
-
-  /* ============ 生成 HTML 表格 ============ */
-
-  function generate() {
-    const data = parseInput(inputEl.value);
-
-    hideImage();  // 数据变了，旧图片作废
-
-    if (data.length === 0) {
-      lastData = [];
-      lastTotalCents = 0;
-      resultEl.innerHTML = '<div class="empty">还没有内容，请先在上方输入。</div>';
-      return;
-    }
-
-    const totalCents = data.reduce(
-      (sum, r) => sum + (r.amountCents === null ? 0 : r.amountCents), 0
-    );
-    const badCount = data.filter(r => r.amountCents === null).length;
-
-    lastData = data;
-    lastTotalCents = totalCents;
-
-    let html = `
-      <div class="stats">
-        <div class="stat main">
-          <span>总金额（元）</span>
-          <strong>${moneyWithSymbol(totalCents)}</strong>
+        <!-- 操作按钮行 -->
+        <div class="btn-row">
+            <button type="button" id="btnGenerate" class="action-btn btn-blue">生成表格</button>
+            <button type="button" id="btnImage" class="action-btn btn-green">生成图片</button>
+            <button type="button" id="btnClear" class="action-btn btn-white">清空</button>
         </div>
-        <div class="stat"><span>条目数</span><strong>${data.length}</strong></div>
-        <div class="stat"><span>未识别（不计入合计）</span><strong>${badCount}</strong></div>
-      </div>
-      <div class="table-box">
-        <table>
-          <thead>
-            <tr><th>#</th><th>原始内容</th><th>项目</th><th class="num">金额(元)</th></tr>
-          </thead>
-          <tbody>`;
 
-    data.forEach((r, i) => {
-      const bad = r.amountCents === null ? ' class="bad"' : '';
-      html += `<tr${bad}>
-        <td class="idx">${i + 1}</td>
-        <td class="raw">${esc(r.raw)}</td>
-        <td>${esc(r.desc)}</td>
-        <td class="num">${r.amountCents === null ? '—' : money(r.amountCents)}</td>
-      </tr>`;
-    });
+        <!-- 结果展示卡片 -->
+        <section id="resultCard" class="result-card">
+            <div class="empty-state">还没有内容，请先在上方输入。</div>
+        </section>
+    </main>
 
-    html += `</tbody>
-          <tfoot>
-            <tr>
-              <td colspan="3">合计（共 ${data.length} 条，已识别 ${data.length - badCount} 条）</td>
-              <td class="num">${money(totalCents)}</td>
-            </tr>
-          </tfoot>
-        </table>
-      </div>`;
+    <!-- 高清图片预览弹窗 -->
+    <div id="imgModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-label="账单图片预览">
+        <div class="modal-box">
+            <div class="modal-header">
+                <h3>账单表格图片预览</h3>
+                <button type="button" id="btnCloseModal" class="modal-close" aria-label="关闭">&times;</button>
+            </div>
+            <div class="modal-body">
+                <img id="previewImg" alt="账单汇总表格图片">
+            </div>
+            <div class="modal-footer">
+                <button type="button" id="btnDownloadImg" class="action-btn btn-green">下载图片</button>
+                <button type="button" id="btnCancelModal" class="action-btn btn-white">关闭</button>
+            </div>
+        </div>
+    </div>
 
-    resultEl.innerHTML = html;
-  }
+    <!-- 轻提示 Toast -->
+    <div id="toast"></div>
 
-  /* ============ 用 Canvas 绘制表格图片 ============ */
+    <script>
+        (function () {
+            'use strict';
 
-  function roundRect(ctx, x, y, w, h, r) {
-    ctx.beginPath();
-    ctx.moveTo(x + r, y);
-    ctx.arcTo(x + w, y,     x + w, y + h, r);
-    ctx.arcTo(x + w, y + h, x,     y + h, r);
-    ctx.arcTo(x,     y + h, x,     y,     r);
-    ctx.arcTo(x,     y,     x + w, y,     r);
-    ctx.closePath();
-  }
+            // DOM 引用
+            var inputText = document.getElementById('inputText');
+            var btnGenerate = document.getElementById('btnGenerate');
+            var btnImage = document.getElementById('btnImage');
+            var btnClear = document.getElementById('btnClear');
+            var resultCard = document.getElementById('resultCard');
 
-  function fitText(ctx, text, maxW) {
-    if (ctx.measureText(text).width <= maxW) return text;
-    let s = text;
-    while (s.length > 1 && ctx.measureText(s + '…').width > maxW) {
-      s = s.slice(0, -1);
-    }
-    return s + '…';
-  }
+            var imgModal = document.getElementById('imgModal');
+            var previewImg = document.getElementById('previewImg');
+            var btnCloseModal = document.getElementById('btnCloseModal');
+            var btnCancelModal = document.getElementById('btnCancelModal');
+            var btnDownloadImg = document.getElementById('btnDownloadImg');
+            var toastEl = document.getElementById('toast');
 
-  function buildImageDataUrl() {
-    const data = lastData;
-    if (!data.length) return null;
+            // 状态数据
+            var parsedItems = [];
+            var lastImageDataUrl = '';
+            var toastTimer = null;
 
-    const badCount  = data.filter(r => r.amountCents === null).length;
-    const totalCents = lastTotalCents;
+            // ================= 数学与格式化工具 =================
 
-    const W        = 750;
-    const padX     = 24;
-    const tableW   = W - padX * 2;
-    const cols     = [56, 240, 246, 160];
-    const rowH     = 44;
-    const headH    = 40;
-    const footH    = 46;
-    const topPad   = 28;
-    const titleH   = 30;
-    const gapTitle = 14;
-    const cardH    = 78;
-    const gapCard  = 16;
-    const bottomPad = 26;
+            /**
+             * 使用整数缩放（放大 100 倍取整）精确处理两位小数，杜绝浮点误差
+             */
+            function toCents(num) {
+                return Math.round((Number(num) + Number.EPSILON) * 100);
+            }
 
-    const tableTop = topPad + titleH + gapTitle + cardH + gapCard;
-    const H = tableTop + headH + data.length * rowH + footH + bottomPad;
+            /**
+             * 将“分”格式化为简洁数字字符串（整数不带小数点）
+             */
+            function formatCents(cents) {
+                var val = cents / 100;
+                if (cents % 100 === 0) {
+                    return String(val);
+                }
+                return val.toFixed(2).replace(/\.?0+$/, '');
+            }
 
-    let dpr = Math.min(window.devicePixelRatio || 1, 2);
-    if (H * dpr > 16000) dpr = Math.max(1, 16000 / H);
+            /**
+             * HTML 特殊字符转义
+             */
+            function escapeHtml(str) {
+                return String(str)
+                    .replace(/&/g, '&amp;')
+                    .replace(/</g, '&lt;')
+                    .replace(/>/g, '&gt;')
+                    .replace(/"/g, '&quot;')
+                    .replace(/'/g, '&#39;');
+            }
 
-    const canvas = document.createElement('canvas');
-    canvas.width  = Math.round(W * dpr);
-    canvas.height = Math.round(H * dpr);
+            /**
+             * 轻提示 Toast
+             */
+            function showToast(msg) {
+                toastEl.textContent = msg;
+                toastEl.classList.add('show');
+                if (toastTimer) clearTimeout(toastTimer);
+                toastTimer = setTimeout(function () {
+                    toastEl.classList.remove('show');
+                }, 2200);
+            }
 
-    const ctx = canvas.getContext('2d');
-    ctx.scale(dpr, dpr);
-    ctx.textBaseline = 'middle';
+            // ================= 核心金额解析引擎 =================
+            /**
+             * 规则：
+             * 1. 识别货币单位：元、亓、块、圆（后置），￥、¥（前置），支持整数与小数。
+             * 2. 支持一行多笔记录（如 +12元精白+2元红苹果+24元精白沙）。
+             * 3. 识别多种负号：-、－、—、–、─、﹣ 以及紧贴金额前且前面不是数字的中文“一”。
+             *    防误判：金额后面的“一”（如 220元一条黄芙、16元饮料和一次性杯子）不会作为负号。
+             * 4. 无正则后行断言，确保所有手机浏览器零报错兼容。
+             */
+            function parseRecords(rawText) {
+                if (!rawText || !rawText.trim()) return [];
 
-    ctx.fillStyle = '#ffffff';
-    ctx.fillRect(0, 0, W, H);
+                var lines = rawText.split(/\r?\n/);
+                var results = [];
+                var amountRegex = /(^|[\s+＋,，;；])([-－—–─﹣一]\s*)?(?:[￥¥]\s*(\d+(?:\.\d{1,2})?)|(\d+(?:\.\d{1,2})?)\s*(?:元|亓|块|圆))/g;
 
-    ctx.textAlign = 'left';
-    ctx.fillStyle = '#1f2937';
-    ctx.font = `bold 20px ${FONT}`;
-    ctx.fillText('金额统计', padX, topPad + titleH / 2);
+                for (var l = 0; l < lines.length; l++) {
+                    var line = lines[l].trim();
+                    if (!line) continue;
 
-    const cardY = topPad + titleH + gapTitle;
-    roundRect(ctx, padX, cardY, tableW, cardH, 14);
-    const grad = ctx.createLinearGradient(padX, cardY, padX + tableW, cardY + cardH);
-    grad.addColorStop(0, '#4f8cff');
-    grad.addColorStop(1, '#6ea8ff');
-    ctx.fillStyle = grad;
-    ctx.fill();
+                    amountRegex.lastIndex = 0;
+                    var matches = [];
+                    var m;
 
-    ctx.textAlign = 'left';
-    ctx.fillStyle = 'rgba(255,255,255,0.88)';
-    ctx.font = `13px ${FONT}`;
-    ctx.fillText('总金额（元）', padX + 20, cardY + 24);
+                    while ((m = amountRegex.exec(line)) !== null) {
+                        var sep = m[1] || '';
+                        var minusToken = m[2] || '';
+                        var numStr = m[3] || m[4];
+                        var absVal = parseFloat(numStr);
 
-    ctx.fillStyle = '#ffffff';
-    ctx.font = `bold 30px ${FONT}`;
-    ctx.fillText(moneyWithSymbol(totalCents), padX + 20, cardY + 54);
+                        if (!isNaN(absVal) && absVal > 0) {
+                            var isNegative = Boolean(minusToken);
+                            var cents = toCents(absVal) * (isNegative ? -1 : 1);
+                            var startIdx = m.index + sep.length;
 
-    ctx.textAlign = 'right';
-    ctx.fillStyle = 'rgba(255,255,255,0.88)';
-    ctx.font = `13px ${FONT}`;
-    ctx.fillText(
-      `共 ${data.length} 条 · 已识别 ${data.length - badCount} 条`,
-      padX + tableW - 20, cardY + cardH / 2
-    );
+                            matches.push({
+                                start: startIdx,
+                                end: m.index + m[0].length,
+                                cents: cents,
+                                isNegative: isNegative
+                            });
+                        }
+                    }
 
-    const tableX = padX;
-    const colX = [
-      tableX,
-      tableX + cols[0],
-      tableX + cols[0] + cols[1],
-      tableX + cols[0] + cols[1] + cols[2]
-    ];
+                    if (matches.length === 0) continue;
 
-    ctx.fillStyle = '#fafbfc';
-    ctx.fillRect(tableX, tableTop, tableW, headH);
+                    for (var i = 0; i < matches.length; i++) {
+                        var curr = matches[i];
+                        var prevEnd = i === 0 ? 0 : matches[i - 1].end;
+                        var nextStart = i === matches.length - 1 ? line.length : matches[i + 1].start;
 
-    const headMid = tableTop + headH / 2;
-    ctx.font = `bold 13px ${FONT}`;
-    ctx.fillStyle = '#4b5563';
-    ctx.textAlign = 'left';
-    ctx.fillText('#',        colX[0] + 14, headMid);
-    ctx.fillText('原始内容',  colX[1] + 12, headMid);
-    ctx.fillText('项目',      colX[2] + 12, headMid);
-    ctx.textAlign = 'right';
-    ctx.fillText('金额(元)',  tableX + tableW - 14, headMid);
+                        var beforeRaw = line.slice(prevEnd, curr.start).replace(/^[+＋,，;；\s]+|[+＋,，;；\s]+$/g, '');
+                        var afterRaw = line.slice(curr.end, nextStart).replace(/^[+＋,，;；\s]+|[+＋,，;；\s]+$/g, '');
 
-    ctx.strokeStyle = '#f1f3f5';
-    ctx.lineWidth = 1;
-    ctx.beginPath();
-    ctx.moveTo(tableX, tableTop + headH + 0.5);
-    ctx.lineTo(tableX + tableW, tableTop + headH + 0.5);
-    ctx.stroke();
+                        var name = '';
+                        if (afterRaw) {
+                            if (i === 0 && beforeRaw && !curr.isNegative) {
+                                name = beforeRaw + ' ' + afterRaw;
+                            } else {
+                                name = afterRaw;
+                            }
+                        } else if (beforeRaw) {
+                            name = beforeRaw;
+                        } else {
+                            name = curr.isNegative
+                                ? ('扣除项 ' + (results.length + 1))
+                                : ('消费项 ' + (results.length + 1));
+                        }
 
-    data.forEach((r, i) => {
-      const rowY = tableTop + headH + i * rowH;
-      const midY = rowY + rowH / 2;
-      const bad  = r.amountCents === null;
+                        results.push({
+                            name: name.trim(),
+                            cents: curr.cents,
+                            isNegative: curr.isNegative
+                        });
+                    }
+                }
 
-      if (bad) {
-        ctx.fillStyle = '#fff8f8';
-        ctx.fillRect(tableX, rowY, tableW, rowH);
-      }
+                return results;
+            }
 
-      ctx.textAlign = 'left';
-      ctx.font = `13px ${FONT}`;
-      ctx.fillStyle = '#9ca3af';
-      ctx.fillText(String(i + 1), colX[0] + 14, midY);
+            /**
+             * 计算当前列表的汇总指标
+             */
+            function computeStats(items) {
+                var posCents = 0;
+                var negCents = 0;
+                var runningCents = 0;
+                var rows = [];
 
-      ctx.font = `14px ${FONT}`;
-      ctx.fillStyle = bad ? '#ef4444' : '#6b7280';
-      ctx.fillText(fitText(ctx, r.raw, cols[1] - 26), colX[1] + 12, midY);
+                for (var i = 0; i < items.length; i++) {
+                    var item = items[i];
+                    runningCents += item.cents;
+                    if (item.cents >= 0) posCents += item.cents;
+                    else negCents += item.cents;
 
-      ctx.font = `14px ${FONT}`;
-      ctx.fillStyle = bad ? '#ef4444' : '#1f2937';
-      ctx.fillText(fitText(ctx, r.desc, cols[2] - 26), colX[2] + 12, midY);
+                    rows.push({
+                        index: i + 1,
+                        name: item.name,
+                        cents: item.cents,
+                        runningCents: runningCents,
+                        isNegative: item.isNegative
+                    });
+                }
 
-      ctx.textAlign = 'right';
-      ctx.font = `bold 14px ${FONT}`;
-      ctx.fillStyle = bad ? '#ef4444' : '#1f2937';
-      ctx.fillText(bad ? '—' : money(r.amountCents), tableX + tableW - 14, midY);
+                return {
+                    count: items.length,
+                    posCents: posCents,
+                    negCents: negCents,
+                    totalCents: runningCents,
+                    rows: rows
+                };
+            }
 
-      ctx.strokeStyle = '#f1f3f5';
-      ctx.lineWidth = 1;
-      ctx.beginPath();
-      ctx.moveTo(tableX, rowY + rowH + 0.5);
-      ctx.lineTo(tableX + tableW, rowY + rowH + 0.5);
-      ctx.stroke();
-    });
+            // ================= 表格渲染 =================
+            function renderTable() {
+                if (parsedItems.length === 0) {
+                    resultCard.innerHTML = '<div class="empty-state">还没有内容，请先在上方输入。</div>';
+                    return;
+                }
 
-    const footY = tableTop + headH + data.length * rowH;
+                var stats = computeStats(parsedItems);
+                var negText = stats.negCents === 0 ? '￥0' : '-￥' + formatCents(Math.abs(stats.negCents));
+                var totalText = (stats.totalCents < 0 ? '-￥' : '￥') + formatCents(Math.abs(stats.totalCents));
 
-    ctx.fillStyle = '#fafbfc';
-    ctx.fillRect(tableX, footY, tableW, footH);
+                var html = [];
+                html.push(
+                    '<div class="summary-bar">' +
+                        '<div class="summary-items">' +
+                            '<span>共 <strong>' + stats.count + '</strong> 笔</span>' +
+                            '<span>正项 <strong class="text-green">￥' + formatCents(stats.posCents) + '</strong></span>' +
+                            '<span>扣除 <strong class="text-red">' + negText + '</strong></span>' +
+                        '</div>' +
+                        '<div class="summary-final">总计：' + totalText + '</div>' +
+                    '</div>'
+                );
 
-    ctx.strokeStyle = '#eef0f3';
-    ctx.lineWidth = 2;
-    ctx.beginPath();
-    ctx.moveTo(tableX, footY + 1);
-    ctx.lineTo(tableX + tableW, footY + 1);
-    ctx.stroke();
+                html.push(
+                    '<div class="table-wrap">' +
+                        '<table class="bill-table">' +
+                            '<thead>' +
+                                '<tr>' +
+                                    '<th class="col-idx">序号</th>' +
+                                    '<th>项目名称</th>' +
+                                    '<th class="col-amt">金额</th>' +
+                                    '<th class="col-acc">累加结果</th>' +
+                                '</tr>' +
+                            '</thead>' +
+                            '<tbody>'
+                );
 
-    const footMid = footY + footH / 2;
+                for (var i = 0; i < stats.rows.length; i++) {
+                    var r = stats.rows[i];
+                    var rowClass = r.isNegative ? ' class="row-neg"' : '';
+                    var amtClass = r.isNegative ? ' text-red' : '';
+                    var amtStr = (r.isNegative ? '-' : '') + '￥' + formatCents(Math.abs(r.cents));
+                    var accStr = (r.runningCents < 0 ? '-' : '') + '￥' + formatCents(Math.abs(r.runningCents));
+                    var badge = r.isNegative ? '<span class="neg-tag">扣除</span>' : '';
 
-    ctx.textAlign = 'left';
-    ctx.font = `bold 14px ${FONT}`;
-    ctx.fillStyle = '#1f2937';
-    ctx.fillText('合计', colX[0] + 14, footMid);
+                    html.push(
+                        '<tr' + rowClass + '>' +
+                            '<td class="col-idx">' + r.index + '</td>' +
+                            '<td><div class="name-cell">' + badge +
+                                '<input type="text" class="name-input" data-idx="' + i + '" value="' + escapeHtml(r.name) + '" title="点击修改项目名称">' +
+                            '</div></td>' +
+                            '<td class="col-amt' + amtClass + '">' + amtStr + '</td>' +
+                            '<td class="col-acc">' + accStr + '</td>' +
+                        '</tr>'
+                    );
+                }
 
-    ctx.textAlign = 'right';
-    ctx.font = `bold 17px ${FONT}`;
-    ctx.fillStyle = '#4f8cff';
-    ctx.fillText(money(totalCents), tableX + tableW - 14, footMid);
+                html.push('</tbody></table></div>');
+                resultCard.innerHTML = html.join('');
 
-    return canvas.toDataURL('image/png');
-  }
+                // 绑定项目名称直接编辑事件
+                var inputs = resultCard.querySelectorAll('.name-input');
+                for (var j = 0; j < inputs.length; j++) {
+                    inputs[j].addEventListener('input', function (e) {
+                        var idx = parseInt(e.target.getAttribute('data-idx'), 10);
+                        if (parsedItems[idx]) {
+                            parsedItems[idx].name = e.target.value;
+                        }
+                    });
+                }
+            }
 
-  function renderImage() {
-    const dataUrl = buildImageDataUrl();
-    if (!dataUrl) return;
-    tableImg.src = dataUrl;
-    imageSection.classList.add('show');
-  }
+            // ================= 纯原生 Canvas 高清图片生成 =================
+            function truncateText(ctx, text, maxWidth) {
+                if (ctx.measureText(text).width <= maxWidth) return text;
+                var s = text;
+                while (s.length > 0 && ctx.measureText(s + '...').width > maxWidth) {
+                    s = s.slice(0, -1);
+                }
+                return s + '...';
+            }
 
-  function hideImage() {
-    imageSection.classList.remove('show');
-    tableImg.removeAttribute('src');
-  }
+            function generateBillImage() {
+                if (parsedItems.length === 0) {
+                    // 尝试先从输入框自动提取一次
+                    var auto = parseRecords(inputText.value);
+                    if (auto.length > 0) {
+                        parsedItems = auto;
+                        renderTable();
+                    } else {
+                        showToast('请先输入消费记录并点击“生成表格”');
+                        return;
+                    }
+                }
 
-  function flash(btn, text) {
-    const old = btn.textContent;
-    btn.textContent = text;
-    setTimeout(() => (btn.textContent = old), 1400);
-  }
+                var stats = computeStats(parsedItems);
+                var dpr = Math.min(window.devicePixelRatio || 2, 2);
+                var width = 760;
+                var padX = 28;
+                var titleH = 68;
+                var headerH = 44;
+                var rowH = 42;
+                var footerH = 74;
+                var totalH = titleH + headerH + stats.rows.length * rowH + footerH + 20;
 
-  /* ============ 事件绑定 ============ */
+                var canvas = document.createElement('canvas');
+                canvas.width = width * dpr;
+                canvas.height = totalH * dpr;
 
-  btnGen.addEventListener('click', generate);
+                var ctx = canvas.getContext('2d');
+                ctx.scale(dpr, dpr);
 
-  btnImg.addEventListener('click', () => {
-    if (!inputEl.value.trim()) return flash(btnImg, '请先输入内容');
+                // 白底背景
+                ctx.fillStyle = '#ffffff';
+                ctx.fillRect(0, 0, width, totalH);
 
-    const w = window.open('', '_blank');
+                // 顶部标题
+                ctx.fillStyle = '#1f2328';
+                ctx.font = 'bold 24px -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif';
+                ctx.textAlign = 'left';
+                ctx.textBaseline = 'middle';
+                ctx.fillText('消费记录汇总表格', padX, 34);
 
-    generate();
+                ctx.fillStyle = '#64748b';
+                ctx.font = '13px -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif';
+                ctx.textAlign = 'right';
+                ctx.fillText('共 ' + stats.count + ' 笔', width - padX, 35);
 
-    const dataUrl = buildImageDataUrl();
-    if (!dataUrl) {
-      if (w) w.close();
-      return;
-    }
+                // 列位置定义
+                var tableLeft = padX;
+                var tableRight = width - padX;
+                var tableW = tableRight - tableLeft;
+                var colIdxX = tableLeft + 34;
+                var colNameX = tableLeft + 74;
+                var colAmtRight = tableRight - 140;
+                var colAccRight = tableRight - 16;
 
-    if (w) {
-      const html = `<!DOCTYPE html>
-<html lang="zh-CN">
-<head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>金额统计表</title>
-<style>
-  html,body{margin:0;padding:0;background:#ffffff;}
-  body{display:flex;justify-content:center;align-items:flex-start;min-height:100vh;}
-  img{
-    display:block;width:100%;max-width:750px;height:auto;
-    -webkit-touch-callout:default;
-    user-select:none;
-  }
-</style>
-</head>
-<body><img src="${dataUrl}" alt="金额统计表"></body>
-</html>`;
+                var y = titleH;
 
-      w.document.write(html);
-      w.document.close();
-      w.focus();
+                // 表头背景
+                ctx.fillStyle = '#f1f5f9';
+                ctx.fillRect(tableLeft, y, tableW, headerH);
 
-      hideImage();
-    } else {
-      tableImg.src = dataUrl;
-      imageSection.classList.add('show');
-      flash(btnImg, '弹窗被拦截，已显示图片');
-    }
-  });
+                // 表头文字
+                ctx.fillStyle = '#475569';
+                ctx.font = 'bold 14px -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif';
+                ctx.textAlign = 'center';
+                ctx.fillText('序号', colIdxX, y + headerH / 2);
 
-  btnImgAgain.addEventListener('click', () => {
-    if (!inputEl.value.trim()) return flash(btnImgAgain, '请先输入内容');
-    generate();
-    renderImage();
-  });
+                ctx.textAlign = 'left';
+                ctx.fillText('项目名称', colNameX, y + headerH / 2);
 
-  btnImgDownload.addEventListener('click', () => {
-    if (!tableImg.src) return flash(btnImgDownload, '请先生成图片');
-    const a = document.createElement('a');
-    a.href = tableImg.src;
-    a.download = '金额统计.png';
-    document.body.appendChild(a);
-    a.click();
-    document.body.removeChild(a);
-  });
+                ctx.textAlign = 'right';
+                ctx.fillText('金额', colAmtRight, y + headerH / 2);
+                ctx.fillText('累加结果', colAccRight, y + headerH / 2);
 
-  btnClear.addEventListener('click', () => {
-    inputEl.value = '';
-    inputEl.focus();
-    lastData = [];
-    lastTotalCents = 0;
-    resultEl.innerHTML = '<div class="empty">还没有内容，请先在上方输入。</div>';
-    hideImage();
-  });
+                // 表格边框
+                ctx.strokeStyle = '#e2e8f0';
+                ctx.lineWidth = 1;
+                ctx.strokeRect(tableLeft, y, tableW, headerH + stats.rows.length * rowH);
 
-  inputEl.addEventListener('keydown', e => {
-    if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') generate();
-  });
-})();
-</script>
+                y += headerH;
+
+                // 绘制数据行
+                ctx.font = '14px -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif';
+                var maxNameW = colAmtRight - colNameX - 110;
+
+                for (var i = 0; i < stats.rows.length; i++) {
+                    var r = stats.rows[i];
+
+                    // 扣除项红色淡底高亮，普通项斑马纹
+                    if (r.isNegative) {
+                        ctx.fillStyle = '#fef2f2';
+                        ctx.fillRect(tableLeft + 1, y, tableW - 2, rowH);
+                    } else if (i % 2 === 1) {
+                        ctx.fillStyle = '#fafbfc';
+                        ctx.fillRect(tableLeft + 1, y, tableW - 2, rowH);
+                    }
+
+                    // 行分隔线
+                    ctx.strokeStyle = '#e2e8f0';
+                    ctx.beginPath();
+                    ctx.moveTo(tableLeft, y);
+                    ctx.lineTo(tableRight, y);
+                    ctx.stroke();
+
+                    var midY = y + rowH / 2;
+
+                    // 序号
+                    ctx.fillStyle = '#64748b';
+                    ctx.textAlign = 'center';
+                    ctx.fillText(String(r.index), colIdxX, midY);
+
+                    // 项目名称
+                    ctx.fillStyle = r.isNegative ? '#dc2626' : '#1e293b';
+                    ctx.textAlign = 'left';
+                    var displayName = (r.isNegative ? '[扣除] ' : '') + r.name;
+                    ctx.fillText(truncateText(ctx, displayName, maxNameW), colNameX, midY);
+
+                    // 金额
+                    ctx.font = 'bold 14px -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif';
+                    ctx.fillStyle = r.isNegative ? '#dc2626' : '#1e293b';
+                    ctx.textAlign = 'right';
+                    ctx.fillText((r.isNegative ? '-' : '') + '￥' + formatCents(Math.abs(r.cents)), colAmtRight, midY);
+
+                    // 累加结果
+                    ctx.font = '14px -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif';
+                    ctx.fillStyle = '#334155';
+                    ctx.fillText((r.runningCents < 0 ? '-' : '') + '￥' + formatCents(Math.abs(r.runningCents)), colAccRight, midY);
+
+                    y += rowH;
+                }
+
+                // 底部汇总栏
+                var sumY = y + 14;
+                ctx.fillStyle = '#f8fafc';
+                ctx.fillRect(tableLeft, sumY, tableW, 50);
+                ctx.strokeStyle = '#cbd5e1';
+                ctx.strokeRect(tableLeft, sumY, tableW, 50);
+
+                var negStr = stats.negCents === 0 ? '￥0' : '-￥' + formatCents(Math.abs(stats.negCents));
+                var totalStr = (stats.totalCents < 0 ? '-￥' : '￥') + formatCents(Math.abs(stats.totalCents));
+
+                ctx.textAlign = 'left';
+                ctx.font = '14px -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif';
+                ctx.fillStyle = '#475569';
+                ctx.fillText('正项：￥' + formatCents(stats.posCents) + '   |   扣除：' + negStr, tableLeft + 16, sumY + 25);
+
+                ctx.textAlign = 'right';
+                ctx.font = 'bold 18px -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif';
+                ctx.fillStyle = '#4385f5';
+                ctx.fillText('最终总计：' + totalStr, tableRight - 16, sumY + 25);
+
+                try {
+                    lastImageDataUrl = canvas.toDataURL('image/png');
+                    previewImg.src = lastImageDataUrl;
+                    imgModal.classList.add('open');
+                    showToast('已生成高清账单图片');
+                } catch (err) {
+                    showToast('生成图片失败，请重试');
+                }
+            }
+
+            // ================= 事件绑定 =================
+            btnGenerate.addEventListener('click', function () {
+                try {
+                    parsedItems = parseRecords(inputText.value);
+                    renderTable();
+                    if (parsedItems.length === 0) {
+                        showToast('未识别到有效金额，请检查输入格式');
+                    } else {
+                        var stats = computeStats(parsedItems);
+                        var totalStr = (stats.totalCents < 0 ? '-￥' : '￥') + formatCents(Math.abs(stats.totalCents));
+                        showToast('已提取 ' + stats.count + ' 笔，总计 ' + totalStr);
+                    }
+                } catch (err) {
+                    showToast('解析出错，请检查输入内容');
+                }
+            });
+
+            btnImage.addEventListener('click', generateBillImage);
+
+            btnClear.addEventListener('click', function () {
+                inputText.value = '';
+                parsedItems = [];
+                renderTable();
+                inputText.focus();
+                showToast('已清空');
+            });
+
+            function closeModal() {
+                imgModal.classList.remove('open');
+            }
+
+            btnCloseModal.addEventListener('click', closeModal);
+            btnCancelModal.addEventListener('click', closeModal);
+            imgModal.addEventListener('click', function (e) {
+                if (e.target === imgModal) closeModal();
+            });
+
+            btnDownloadImg.addEventListener('click', function () {
+                if (!lastImageDataUrl) return;
+                var link = document.createElement('a');
+                link.href = lastImageDataUrl;
+                link.download = '账单汇总表格.png';
+                document.body.appendChild(link);
+                link.click();
+                document.body.removeChild(link);
+                showToast('已开始下载图片');
+            });
+        })();
+    </script>
 </body>
 </html>
+```
